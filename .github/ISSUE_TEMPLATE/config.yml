@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/Hum2a/QuizLink/security/advisories/new
+    about: Report a vulnerability in private. Please do not open a public issue.
+  - name: Questions and setup help
+    url: https://github.com/Hum2a/QuizLink/blob/master/SUPPORT.md
+    about: Where to look before opening an issue for a usage question.

@@ -12,14 +12,14 @@ We take the security of QuizLink seriously. If you discover a security vulnerabi
 
 ### DO
 
-1. **Email us privately** at: security@yourproject.com
+1. **Open a private advisory** at [github.com/Hum2a/QuizLink/security/advisories/new](https://github.com/Hum2a/QuizLink/security/advisories/new). Maintainer: [Humza Butt (@Hum2a)](https://github.com/Hum2a).
 2. **Include details**:
    - Description of the vulnerability
    - Steps to reproduce
    - Potential impact
    - Suggested fix (if any)
-3. **Wait for response** - We'll respond within 48 hours
-4. **Coordinate disclosure** - We'll work with you on timing
+3. **Wait for response** — the maintainer aims to acknowledge within a few days
+4. **Coordinate disclosure** — we'll work with you on timing
 
 ## 🛡️ Security Measures
 
@@ -153,9 +153,9 @@ Security patches use **patch version**:
 
 ## 📧 Contact
 
-- **Security Email:** security@yourproject.com
-- **Maintainer:** your@email.com
-- **Response Time:** Within 48 hours
+- **Security reports:** [Private advisory](https://github.com/Hum2a/QuizLink/security/advisories/new)
+- **Maintainer:** [Humza Butt (@Hum2a)](https://github.com/Hum2a)
+- **Response time:** Aim to acknowledge within a few days
 
 ---
 

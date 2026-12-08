@@ -305,10 +305,9 @@ See [.vscode/extensions.json](.vscode/extensions.json)
 ## 📞 Support & Contact
 
 - 📖 **Documentation:** [docs/](docs/)
-- 🐛 **Issues:** GitHub Issues
-- 💬 **Discussions:** GitHub Discussions
-- 📧 **Email:** your@email.com
-- 🌐 **Website:** https://yourwebsite.com
+- 🐛 **Issues:** [GitHub Issues](https://github.com/Hum2a/QuizLink/issues)
+- 🌐 **Live app:** https://quizlink.pages.dev
+- 👤 **Maintainer:** [Humza Butt (@Hum2a)](https://github.com/Hum2a)
 
 ---
 
@@ -349,7 +348,7 @@ Built with:
 
 **Made with ❤️ for the community**
 
-[Live Demo](https://quizlink.pages.dev) • [Documentation](docs/START_HERE.md) • [GitHub](https://github.com/YOUR-USERNAME/quizlink)
+[Live Demo](https://quizlink.pages.dev) • [Documentation](docs/START_HERE.md) • [GitHub](https://github.com/Hum2a/QuizLink)
 
 </div>
 

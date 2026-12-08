@@ -68,8 +68,8 @@ Use our [feature request template](.github/ISSUE_TEMPLATE/feature_request.md).
 
 ```bash
 # Clone your fork
-git clone https://github.com/YOUR-USERNAME/quizlink.git
-cd quizlink
+git clone https://github.com/Hum2a/QuizLink.git
+cd QuizLink
 
 # Install dependencies
 npm install

@@ -238,7 +238,7 @@ git tag -l
 git show v0.1.0
 
 # View releases on GitHub
-# https://github.com/YOUR-USERNAME/quizlink/releases
+# https://github.com/Hum2a/QuizLink/releases
 ```
 
 ---

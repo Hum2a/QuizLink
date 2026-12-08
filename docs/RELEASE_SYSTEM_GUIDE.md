@@ -211,7 +211,7 @@ If you push to GitHub, deployment is automatic!
    git init
    git add .
    git commit -m "Initial commit"
-   git remote add origin https://github.com/YOUR-USERNAME/quizlink.git
+   git remote add origin https://github.com/Hum2a/QuizLink.git
    git push -u origin main
    ```
 
@@ -373,7 +373,7 @@ git push
 After tagging, GitHub creates a release at:
 
 ```
-https://github.com/YOUR-USERNAME/quizlink/releases
+https://github.com/Hum2a/QuizLink/releases
 ```
 
 ### Features:

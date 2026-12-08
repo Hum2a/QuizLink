@@ -96,12 +96,12 @@ All docs are in [docs/](docs/) directory.
 ## 🛠️ Development Workflow
 
 ### 1. Pick an Issue
-Browse [GitHub Issues](https://github.com/YOUR-USERNAME/quizlink/issues)
+Browse [GitHub Issues](https://github.com/Hum2a/QuizLink/issues)
 
 ### 2. Fork & Clone
 ```bash
-git clone https://github.com/YOUR-USERNAME/quizlink.git
-cd quizlink
+git clone https://github.com/Hum2a/QuizLink.git
+cd QuizLink
 ```
 
 ### 3. Create Branch
@@ -378,10 +378,9 @@ If you find this useful, please ⭐ star the repository!
 
 ## 📞 Get Help
 
-- 📖 **Documentation:** Check [docs/](docs/)
-- 🐛 **Issues:** [GitHub Issues](https://github.com/YOUR-USERNAME/quizlink/issues)
-- 💬 **Discussions:** [GitHub Discussions](https://github.com/YOUR-USERNAME/quizlink/discussions)
-- 📧 **Email:** your@email.com
+- 📖 **Documentation:** Check [docs/](docs/) and [SUPPORT.md](SUPPORT.md)
+- 🐛 **Issues:** [GitHub Issues](https://github.com/Hum2a/QuizLink/issues)
+- 👤 **Maintainer:** [Humza Butt (@Hum2a)](https://github.com/Hum2a)
 
 ---
 

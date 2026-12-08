@@ -68,7 +68,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Planned Features (Next Releases)
+Work landed on `master` after 0.1.0 (October 2025) and is not yet cut as a numbered release. The `VERSION` file is still `0.1.0`.
+
+### Added
+
+- Achievement tracking, badges, and an achievements dashboard (26 Oct 2025)
+- Personalized quiz recommendations and a recommendations page
+- Social hub: friends, activity, notifications, and a database-backed social API (`workers/migrations/002_create_social_features.sql`)
+- Mobile quiz browser, mobile game flow, and a gesture demo
+- Light, dark, and system themes (`ThemeContext`, `themes.css`)
+- Quiz preview, loading states, breadcrumbs, and a central route table in `src/navigation.tsx`
+- Autosave while editing quizzes
+- Keyboard answer selection in the player view, plus a question progress bar
+- Lobby activity feed, leave/close confirmations, host controls, and an icon picker
+- Role management, a developer dashboard, and user-management API routes
+- Password reset request and completion flow
+- Database health-check script (`workers/scripts/check-database.js`)
+- Release helpers that update `package.json`, `VERSION`, and this changelog from git history
+
+### Changed
+
+- Social features talk to `databaseSocialService` instead of the earlier in-memory client
+- Quiz and role API calls send the signed-in user's auth headers
+- Admin screens use role checks on `ProtectedRoute` rather than a separate admin login flow
+- Theme-aware CSS variables for shared components such as the loading spinner
+
+### Planned
+
+These items are still open. They are wishes, not commitments.
 
 #### v0.2.0 - Quiz Enhancements
 - [ ] Quiz selector in join screen

@@ -68,7 +68,7 @@ npm run deploy
 You'll get output like:
 ```
 Published quizlink-api (0.01 sec)
-  https://quizlink-api.your-name.workers.dev
+  https://quizlink-api.humzab1711.workers.dev
 ```
 
 **Copy this URL!** You'll need it in the next step.
@@ -198,7 +198,7 @@ npm run dev
 
 ```bash
 # Test worker health endpoint
-curl https://quizlink-api.YOUR-NAME.workers.dev/health
+curl https://quizlink-api.humzab1711.workers.dev/health
 
 # Should return:
 # {"status":"ok","timestamp":1234567890}
