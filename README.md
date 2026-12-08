@@ -1,443 +1,239 @@
-# 🎮 QuizLink
+# QuizLink
 
-<div align="center">
+**Host a live quiz, join with a room code, and see the leaderboard move as people answer.**
 
-**A real-time multiplayer quiz platform with user accounts, admin dashboard, and global deployment**
+[![Live demo](https://img.shields.io/badge/demo-live-success?style=for-the-badge)](https://quizlink.pages.dev)
+[![Version](https://img.shields.io/badge/version-0.1.0-green?style=for-the-badge)](https://github.com/Hum2a/QuizLink/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 
-[![Live Demo](https://img.shields.io/badge/demo-live-success?style=for-the-badge)](https://quizlink.pages.dev)
-[![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-orange?style=for-the-badge&logo=cloudflare)](https://workers.cloudflare.com)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)](https://reactjs.org/)
+[Live demo](https://quizlink.pages.dev) · [Documentation](docs/START_HERE.md) · [Report a bug](https://github.com/Hum2a/QuizLink/issues/new?template=bug_report.md) · [Request a feature](https://github.com/Hum2a/QuizLink/issues/new?template=feature_request.md)
 
-[Live Demo](https://quizlink.pages.dev) • [Documentation](docs/START_HERE.md) • [Report Bug](https://github.com/YOUR-USERNAME/quizlink/issues) • [Request Feature](https://github.com/YOUR-USERNAME/quizlink/issues)
+QuizLink is a multiplayer quiz app: players register, hosts start a room, and everyone plays over WebSockets. Accounts, quizzes, and history live in PostgreSQL. The API runs on Cloudflare Workers with a Durable Object per game room, and the React client is built for Cloudflare Pages.
 
-</div>
+Current release: **0.1.0**. The public site is [https://quizlink.pages.dev](https://quizlink.pages.dev).
 
----
+## Contents
 
-## ✨ Features
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Scripts](#scripts)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Security](#security)
+- [Licence](#licence)
+- [Contact](#contact)
 
-### 🎮 For Players
+## Features
 
-- **User Accounts** - Personal profiles with stats and game history
-- **Real-Time Multiplayer** - Play with unlimited players globally
-- **Live Leaderboards** - See rankings update in real-time
-- **Personal Dashboard** - Track your progress and achievements
-- **Mobile Optimized** - Perfect experience on any device
-- **Persistent Stats** - All your scores saved forever
+**Play**
 
-### 👑 For Quiz Hosts
+- Register, sign in, and reset a password with a token
+- Join or host a room with a short code
+- Answer in real time; the host advances questions and reveals results
+- Live lobby with player icons, an activity feed, and host controls (kick, mute, close the room)
+- Keyboard shortcuts for choosing and submitting an answer
+- Personal dashboard, profile, and saved game stats
+- Achievements, quiz recommendations, and a social hub (friends, activity, notifications, leaderboard)
+- Light, dark, and system themes
+- A mobile quiz browser and gesture-based play flow
 
-- **Game Control Panel** - Manage quiz flow in real-time
-- **Player Management** - See who answered, track progress
-- **Custom Room Codes** - Easy joining for participants
-- **Live Updates** - Reveal answers, advance questions
+**Create and run quizzes**
 
-### ⚙️ For Admins
+- Create, edit, browse, and preview quizzes
+- Autosave while editing
+- Categories, search, and filters
+- Per-quiz and system analytics for admin and developer roles
+- Role-based access (`admin`, `developer`) and a developer dashboard for role permissions
 
-- **Visual Quiz Builder** - Create quizzes with drag-and-drop interface
-- **Question Bank** - Manage reusable questions
-- **Analytics Dashboard** - View quiz performance and top scores
-- **Category Organization** - Organize by topic
-- **Search & Filter** - Find quizzes easily
+## Tech stack
 
----
+| Layer | Tools |
+| --- | --- |
+| Client | React 19, TypeScript 5.9, Vite 7, React Router 6, React Icons |
+| API | Cloudflare Workers, Durable Objects (WebSocket game rooms) |
+| Data | Neon PostgreSQL (`@neondatabase/serverless`), SQL in `db/` |
+| Auth | JWT, SHA-256 password hashes, protected routes |
+| Delivery | Cloudflare Pages, GitHub Actions (test, CodeQL, deploy, release) |
 
-## 🏗️ Tech Stack
+`server/` is an older Express and Socket.IO process. Day-to-day development uses the Worker in `workers/`.
 
-<div align="center">
-
-### Frontend
-
-![React](https://img.shields.io/badge/React-19.1-61DAFB?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-7.1-646CFF?logo=vite&logoColor=white)
-![React Router](https://img.shields.io/badge/React_Router-6.22-CA4245?logo=react-router&logoColor=white)
-![React Icons](https://img.shields.io/badge/React_Icons-5.5-E91E63?logo=react&logoColor=white)
-
-### Backend
-
-![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-orange?logo=cloudflare&logoColor=white)
-![Durable Objects](https://img.shields.io/badge/Durable_Objects-WebSocket-orange)
-![Neon](https://img.shields.io/badge/Neon-PostgreSQL-00E699?logo=postgresql&logoColor=white)
-
-### Deployment
-
-![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-orange?logo=cloudflare&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI/CD-2088FF?logo=github-actions&logoColor=white)
-
-</div>
-
----
-
-## 🚀 Quick Start
+## Getting started
 
 ### Prerequisites
 
-- Node.js 18+
-- Cloudflare account (free tier)
-- Neon database account (free tier)
+- Node.js 18 or newer
+- npm
+- A [Neon](https://neon.tech/) Postgres database for anything that reads or writes accounts and quizzes
+- A [Cloudflare](https://dash.cloudflare.com/) account when you deploy Workers or Pages
 
-### Installation
+### Install
 
 ```bash
-# Clone the repository
-git clone https://github.com/YOUR-USERNAME/quizlink.git
-cd quizlink
-
-# Install dependencies
+git clone https://github.com/Hum2a/QuizLink.git
+cd QuizLink
 npm install
-cd workers && npm install && cd ..
-
-# Set up environment
+npm install --prefix workers
 npm run setup:env
-
-# Start development servers
-npm run dev          # Frontend (Terminal 1)
-npm run dev:worker   # Backend (Terminal 2)
 ```
 
-Visit `http://localhost:5173` 🎉
+`npm run setup:env` copies `config/env.local.template` to `.env.local` and `config/env.production.template` to `.env.production`.
 
-### Deployment
+### Environment variables
+
+Do not commit real secrets. `.env.local`, `.env.production`, and `workers/.dev.vars` are local only.
+
+**Client** (from `config/env.local.template`):
+
+| Name | Local example |
+| --- | --- |
+| `VITE_API_URL` | `http://127.0.0.1:8787` |
+| `VITE_WS_URL` | `ws://127.0.0.1:8787` |
+
+Production templates point these at the deployed Worker. Optional commented keys (`VITE_ADMIN_USERNAME`, `VITE_ADMIN_PASSWORD`, `VITE_ENABLE_ANALYTICS`, `VITE_ENABLE_DEBUG`) stay unset unless you need them.
+
+**Worker** (copy `workers/.dev.vars.template` to `workers/.dev.vars`):
+
+| Name | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Neon connection string (`postgresql://…?sslmode=require`) |
+| `JWT_SECRET` | Signing secret for auth tokens. Use a long random value locally and a Wrangler secret in production |
+
+In production, set Worker secrets with Wrangler (`wrangler secret put DATABASE_URL` and `wrangler secret put JWT_SECRET`). Hyperdrive is optional and commented out in `workers/wrangler.toml`.
+
+Apply the schema in `db/schema.sql` (and migrations under `workers/migrations/`) to your Neon database before exercising accounts, quizzes, or social features. See [docs/COMPLETE_SETUP.md](docs/COMPLETE_SETUP.md).
+
+### Run
 
 ```bash
-# Deploy everything to production
-./deploy-all.ps1  # Windows
-./deploy-all.sh   # Linux/Mac
+npm run dev:worker   # API + Durable Object on http://127.0.0.1:8787
+npm run dev          # Vite on http://localhost:5173
 ```
 
-**📚 Full setup guide:** [docs/START_HERE.md](docs/START_HERE.md)
+Open [http://localhost:5173](http://localhost:5173), register, and create or join a game. The public demo is [https://quizlink.pages.dev](https://quizlink.pages.dev).
 
----
+## Scripts
 
-## 📸 Screenshots
+From the repository root:
 
-<div align="center">
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server |
+| `npm run dev:worker` | `wrangler dev` in `workers/` |
+| `npm run build` | Typecheck and production client build |
+| `npm run build:prod` | Same build with Vite `--mode production` |
+| `npm run preview` | Serve the built client locally |
+| `npm run lint` | ESLint |
+| `npm test` | Placeholder; there is no test suite yet |
+| `npm run setup:env` | Copy env templates into `.env.local` and `.env.production` |
+| `npm run deploy:worker` | Deploy the Worker |
+| `npm run deploy:pages` | Build and deploy Cloudflare Pages project `quizlink` |
+| `npm run deploy:all` | Worker, then Pages |
+| `npm run release:patch` / `release:minor` / `release:major` | Semantic version bump via `release.sh` |
+| `npm run release:current` | Tag the current version |
 
-### User Registration
+Worker-only:
 
-![Registration](https://via.placeholder.com/800x400/667eea/ffffff?text=User+Registration+Screen)
+| Command | What it does |
+| --- | --- |
+| `npm run migrate --prefix workers` | Run SQL migrations |
+| `npm run create-admin --prefix workers` | Create the first admin user |
 
-### Quiz Game
+Shell helpers live in `scripts/` (`deploy-all.sh`, `deploy-all.ps1`, `pre-release.sh`, `pre-release.ps1`, `setup-env-files.*`, `start-client.bat`, `start-server.bat`). Release entry points are `release.sh` and `release.ps1`. Details: [docs/RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md).
 
-![Quiz Game](https://via.placeholder.com/800x400/764ba2/ffffff?text=Real-Time+Quiz+Gameplay)
-
-### Admin Dashboard
-
-![Admin Dashboard](https://via.placeholder.com/800x400/f093fb/ffffff?text=Admin+Quiz+Management)
-
-### User Profile
-
-![User Profile](https://via.placeholder.com/800x400/4facfe/ffffff?text=Personal+Stats+Dashboard)
-
-</div>
-
----
-
-## 🎯 Use Cases
-
-- 🎂 **Birthday Parties** - Fun trivia for celebrations
-- 🏢 **Team Building** - Corporate ice-breakers
-- 🎓 **Education** - Interactive classroom quizzes
-- 🎪 **Events** - Live audience engagement
-- 👨‍👩‍👧‍👦 **Family Game Night** - Compete with loved ones
-- 📱 **Virtual Gatherings** - Remote-friendly entertainment
-
----
-
-## 🏛️ Architecture
+## Project structure
 
 ```
-┌─────────────────────────────────────────────────────┐
-│           Cloudflare Global Edge Network             │
-│                                                      │
-│  ┌──────────────┐         ┌─────────────────────┐  │
-│  │   Pages      │         │    Workers          │  │
-│  │  (React App) │◀───────▶│  + Durable Objects  │  │
-│  │              │ WSS/API │  (Real-time State)  │  │
-│  └──────────────┘         └─────────────────────┘  │
-│                                    │                 │
-└────────────────────────────────────┼─────────────────┘
-                                     │
-                           ┌─────────▼──────────┐
-                           │   Neon Database    │
-                           │   (PostgreSQL)     │
-                           │   - User Accounts  │
-                           │   - Quiz Data      │
-                           │   - Game History   │
-                           └────────────────────┘
+QuizLink/
+├── src/                 # React client
+│   ├── components/      # Lobby, play view, quiz editor pieces, social UI
+│   ├── pages/           # Routes (dashboard, auth, admin, social, mobile)
+│   ├── contexts/        # Theme, achievements, recommendations, social
+│   ├── hooks/           # Navigation, autosave, gestures, permissions
+│   ├── services/        # API and auth clients
+│   └── navigation.tsx   # Route table
+├── workers/             # Cloudflare Worker
+│   └── src/             # HTTP API, auth, admin, game-room Durable Object
+├── server/              # Legacy Express + Socket.IO server
+├── db/                  # schema.sql, seed SQL
+├── config/              # Pages config and env templates
+├── scripts/             # Deploy, env, and release helpers
+├── docs/                # Setup, architecture, and operations guides
+└── .github/             # Actions, issue templates, CODEOWNERS
 ```
 
-**Detailed architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-
----
-
-## 📁 Project Structure
+A longer map is in [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md). How the edge, Durable Objects, and database fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```
-quizlink/
-├── src/                    # Frontend application
-│   ├── components/         # React components
-│   ├── pages/              # Route pages
-│   ├── services/           # API clients
-│   ├── styles/             # CSS modules
-│   └── types.ts            # TypeScript types
-├── workers/                # Cloudflare Workers backend
-│   └── src/
-│       ├── index.ts        # Main worker
-│       ├── game-room.ts    # Durable Object
-│       ├── auth.ts         # Admin authentication
-│       └── user-auth.ts    # User authentication
-├── db/                     # Database schemas
-│   ├── schema.sql          # Main schema
-│   └── seed-admin.sql      # Sample data
-├── scripts/                # Utility scripts
-│   ├── deploy-all.*        # Deployment scripts
-│   ├── pre-release.*       # Release validation
-│   └── update-version.js   # Version management
-├── docs/                   # Documentation
-│   ├── START_HERE.md       # Getting started
-│   ├── DEPLOYMENT_GUIDE.md # Deployment instructions
-│   └── ...                 # More guides
-├── config/                 # Configuration files
-│   └── *.template          # Environment templates
-└── .github/                # GitHub configuration
-    ├── workflows/          # CI/CD pipelines
-    └── ISSUE_TEMPLATE/     # Issue templates
+Cloudflare Pages (React)  --HTTPS / WSS-->  Worker + GameRoom Durable Object
+                                                    |
+                                                    v
+                                              Neon PostgreSQL
 ```
 
----
+## Deployment
 
-## 💻 Development
-
-### Local Development
+Local one-shot scripts (they call the npm deploy scripts; you need Wrangler auth and a filled-in production env):
 
 ```bash
-# Terminal 1 - Backend
-npm run dev:worker
-
-# Terminal 2 - Frontend
-npm run dev
+./scripts/deploy-all.sh      # Linux and macOS
+./scripts/deploy-all.ps1     # Windows
 ```
 
-### Running Tests
+Or deploy one side:
 
 ```bash
-npm run lint       # Run linter
-npm run build      # Test production build
-npm test           # Run tests (coming soon)
+npm run deploy:worker
+npm run deploy:pages
 ```
 
-### Pre-Release Checks
+GitHub Actions in `.github/workflows/` cover lint/build (`test.yml`), CodeQL, deploy, and release. Read [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) and [docs/ENV_SETUP_GUIDE.md](docs/ENV_SETUP_GUIDE.md) before the first production push. Workflows expect repository secrets already configured in GitHub; this README does not list secret values.
 
-```bash
-# Validate before releasing
-./scripts/pre-release.ps1  # Windows
-./scripts/pre-release.sh   # Linux/Mac
-```
+## Documentation
 
----
+| Guide | Use it for |
+| --- | --- |
+| [docs/START_HERE.md](docs/START_HERE.md) | First-time setup |
+| [docs/COMPLETE_SETUP.md](docs/COMPLETE_SETUP.md) | Database and accounts end to end |
+| [docs/ENV_SETUP_GUIDE.md](docs/ENV_SETUP_GUIDE.md) | Environment variables |
+| [docs/AUTH_GUIDE.md](docs/AUTH_GUIDE.md) | Login, tokens, admin auth |
+| [docs/USER_ACCOUNTS_GUIDE.md](docs/USER_ACCOUNTS_GUIDE.md) | Profiles and gameplay from a player’s side |
+| [docs/ADMIN_SETUP.md](docs/ADMIN_SETUP.md) | Admin access |
+| [docs/ADMIN_FEATURES.md](docs/ADMIN_FEATURES.md) | What the admin UI covers |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Runtime design |
+| [docs/PRODUCTION_ARCHITECTURE.md](docs/PRODUCTION_ARCHITECTURE.md) | Production layout |
+| [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | Shipping to Cloudflare |
+| [docs/RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md) | Versions and tags |
+| [docs/QUICK_START.md](docs/QUICK_START.md) | Short path once tools are installed |
 
-## 📦 Deployment
+[PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) and [REPO_GUIDE.md](REPO_GUIDE.md) are longer orientation notes kept at the repository root.
 
-### One-Command Deployment
+## Contributing
 
-```powershell
-# Windows
-.\scripts\deploy-all.ps1
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Questions about using the project: [SUPPORT.md](SUPPORT.md).
 
-# Linux/Mac
-./scripts/deploy-all.sh
-```
+1. Fork [Hum2a/QuizLink](https://github.com/Hum2a/QuizLink).
+2. Branch from `master`.
+3. Keep changes focused, and run `npm run lint` and `npm run build`.
+4. Open a pull request using the template.
 
-### Individual Deployments
+## Security
 
-```bash
-npm run deploy:worker  # Backend only
-npm run deploy:pages   # Frontend only
-npm run deploy:all     # Both
-```
+Please report vulnerabilities in private, not in a public issue. The process is in [SECURITY.md](SECURITY.md). You can also open a [GitHub security advisory](https://github.com/Hum2a/QuizLink/security/advisories/new).
 
-### Environment Variables
+## Licence
 
-See [docs/ENV_SETUP_GUIDE.md](docs/ENV_SETUP_GUIDE.md) for complete configuration guide.
+[MIT](LICENSE). Copyright (c) 2025 QuizLink Contributors.
 
----
+## Contact
 
-## 🔖 Releases
+Humza Butt — GitHub [@Hum2a](https://github.com/Hum2a)
 
-### Create Release
-
-```powershell
-# Bug fix release (0.1.0 → 0.1.1)
-.\release.ps1 -Patch
-
-# New feature release (0.1.1 → 0.2.0)
-.\release.ps1 -Minor
-
-# Breaking change release (0.2.0 → 1.0.0)
-.\release.ps1 -Major
-
-# Beta release
-.\release.ps1 -Minor -Name beta
-```
-
-See [docs/RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md) for details.
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please read our [Contributing Guide](CONTRIBUTING.md) first.
-
-### Steps to Contribute:
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🔒 Security
-
-Found a security vulnerability? Please read our [Security Policy](SECURITY.md) and report responsibly.
-
----
-
-## 📚 Documentation
-
-- **[Getting Started](docs/START_HERE.md)** - Complete setup guide
-- **[Deployment](docs/DEPLOYMENT_GUIDE.md)** - Deploy to production
-- **[User Accounts](docs/USER_ACCOUNTS_GUIDE.md)** - User system guide
-- **[Admin Dashboard](docs/ADMIN_SETUP.md)** - Create and manage quizzes
-- **[Authentication](docs/AUTH_GUIDE.md)** - Auth system details
-- **[Architecture](docs/ARCHITECTURE.md)** - Technical deep-dive
-- **[Release Guide](docs/RELEASE_GUIDE.md)** - Version management
-
----
-
-## 🌐 Live Demo
-
-**🔗 https://quizlink.pages.dev**
-
-Try it yourself:
-
-1. Create an account
-2. Join a quiz room
-3. Play and see your stats!
-
-**Admin Dashboard:** https://quizlink.pages.dev/admin
-
----
-
-## 🎯 Roadmap
-
-- [x] User account system
-- [x] Real-time multiplayer
-- [x] Admin dashboard
-- [x] Quiz management
-- [x] Analytics
-- [ ] Quiz selector (choose quiz before playing)
-- [ ] Image upload for questions
-- [ ] Timer mode
-- [ ] Team mode
-- [ ] Global leaderboard
-- [ ] Achievement system
-- [ ] OAuth integration
-- [ ] Mobile app
-
-See [CHANGELOG.md](CHANGELOG.md) for version history.
-
----
-
-## 🏆 Key Highlights
-
-### Technical Excellence
-
-- ✅ TypeScript throughout
-- ✅ Modern React with hooks
-- ✅ Real-time WebSocket communication
-- ✅ Serverless architecture
-- ✅ Edge computing (Cloudflare)
-- ✅ Database-backed persistence
-- ✅ JWT authentication
-- ✅ CI/CD pipeline
-- ✅ Semantic versioning
-
-### Production Ready
-
-- ✅ Global CDN delivery
-- ✅ Auto-scaling
-- ✅ Zero-downtime deploys
-- ✅ Error handling
-- ✅ Security best practices
-- ✅ Mobile responsive
-- ✅ Cross-browser compatible
-
-### Developer Experience
-
-- ✅ Hot module reloading
-- ✅ Type safety
-- ✅ ESLint configuration
-- ✅ Release automation
-- ✅ Deployment scripts
-- ✅ Comprehensive docs
-
----
-
-## 📊 Stats
-
-- **Lines of Code:** ~5,000+
-- **Components:** 20+
-- **API Endpoints:** 15+
-- **Database Tables:** 10+
-- **Deployment Time:** ~2 minutes
-- **Global Latency:** <50ms
-
----
-
-## 👤 Author
-
-**Your Name**
-
-- Portfolio: [yourwebsite.com](https://yourwebsite.com)
-- LinkedIn: [linkedin.com/in/yourname](https://linkedin.com/in/yourname)
-- GitHub: [@yourusername](https://github.com/yourusername)
-
----
-
-## 🙏 Acknowledgments
-
-- [Cloudflare Workers](https://workers.cloudflare.com/) - Edge computing platform
-- [Neon](https://neon.tech/) - Serverless PostgreSQL
-- [React Icons](https://react-icons.github.io/react-icons/) - Icon library
-- [Vite](https://vitejs.dev/) - Build tool
-
----
-
-## 📞 Support
-
-- 📧 Email: your@email.com
-- 💬 Discord: [Join our server](https://discord.gg/yourserver)
-- 📖 Docs: [docs/START_HERE.md](docs/START_HERE.md)
-- 🐛 Issues: [GitHub Issues](https://github.com/YOUR-USERNAME/quizlink/issues)
-
----
-
-<div align="center">
-
-**Made with ❤️ for fun and learning**
-
-⭐ Star this repo if you find it useful!
-
-</div>
+- Repository: [https://github.com/Hum2a/QuizLink](https://github.com/Hum2a/QuizLink)
+- Live app: [https://quizlink.pages.dev](https://quizlink.pages.dev)
+- Issues: [https://github.com/Hum2a/QuizLink/issues](https://github.com/Hum2a/QuizLink/issues)

@@ -48,7 +48,7 @@ if (fs.existsSync(readmePath)) {
   let readmeContent = fs.readFileSync(readmePath, 'utf8');
 
   // Add or update version badge if it doesn't exist
-  const versionBadge = `[![Version](https://img.shields.io/badge/version-${newVersion}-green?style=for-the-badge)](https://github.com/YOUR-USERNAME/quizlink/releases)`;
+  const versionBadge = `[![Version](https://img.shields.io/badge/version-${newVersion}-green?style=for-the-badge)](https://github.com/Hum2a/QuizLink/releases)`;
 
   // Check if version badge already exists
   const versionBadgeRegex = /\[!\[Version\].*?\]\(.*?\)/;

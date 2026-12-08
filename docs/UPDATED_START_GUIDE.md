@@ -35,7 +35,7 @@
 2. **You'll see:** Registration form (FIRST THING!)
 3. **Create account:**
    - Username: `yourname` (unique)
-   - Display Name: `Your Name`
+   - Display Name: `Humza Butt`
    - Email: `you@email.com`
    - Password: (6+ characters)
 4. **Click:** "Create Account & Start Playing"

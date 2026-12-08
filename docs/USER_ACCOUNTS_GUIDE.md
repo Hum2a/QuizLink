@@ -70,7 +70,7 @@ QuizLink now has a **complete user account system**! Users MUST create an accoun
 ### During Gameplay:
 
 ```
-1. Top-right shows: 👤 [Your Name]
+1. Top-right shows: 👤 Humza Butt
 2. Click name → View profile
 3. Click 🚪 Logout → Logout
 4. Stats automatically saved after each game!
