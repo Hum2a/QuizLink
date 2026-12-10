@@ -199,13 +199,16 @@ export class GameRoom extends DurableObject<Env> {
     console.log('Was clean:', wasClean);
 
     const playerId = this.playerIdFor(webSocket);
-    if (playerId && this.gameState) {
+    const stillPresent =
+      !!playerId &&
+      !!this.gameState?.players.some(player => player.id === playerId);
+    this.unbindPlayer(webSocket);
+    if (stillPresent && this.gameState && playerId) {
       console.log('Removing player:', playerId);
       // Remove player
       this.gameState.players = this.gameState.players.filter(
         p => p.id !== playerId
       );
-      this.sessions.delete(webSocket);
       await this.saveState();
       this.broadcast({
         type: 'game-state-update',
@@ -696,6 +699,11 @@ export class GameRoom extends DurableObject<Env> {
     webSocket.serializeAttachment({ playerId });
   }
 
+  private unbindPlayer(webSocket: WebSocket) {
+    this.sessions.delete(webSocket);
+    webSocket.serializeAttachment(null);
+  }
+
   private playerIdFor(webSocket: WebSocket): string | null {
     const cached = this.sessions.get(webSocket);
     if (cached) return cached;
@@ -754,8 +762,7 @@ export class GameRoom extends DurableObject<Env> {
       p => p.id !== playerId
     );
 
-    // Remove from sessions
-    this.sessions.delete(webSocket);
+    this.unbindPlayer(webSocket);
 
     // If the leaving player was an admin and there are other players, promote another player to admin
     if (leaver.isAdmin && this.gameState.players.length > 0) {

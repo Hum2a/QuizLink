@@ -203,18 +203,12 @@ export default {
       return stub.fetch(new Request(`${url.origin}/state`));
     }
 
-    // Admin auth endpoints (public)
-    if (url.pathname.startsWith('/api/auth/admin/') && env.DATABASE_URL) {
-      return handleAuthAPI(request, url, env);
-    }
-
     if (
       !env.JWT_SECRET &&
-      (url.pathname.startsWith('/api/auth/user/') ||
+      (url.pathname.startsWith('/api/auth/') ||
         url.pathname.startsWith('/api/user/') ||
         url.pathname.startsWith('/api/social/') ||
-        (url.pathname.startsWith('/api/admin/') &&
-          !url.pathname.startsWith('/api/auth/admin/')))
+        url.pathname.startsWith('/api/admin/'))
     ) {
       return new Response(
         JSON.stringify({ error: 'Server auth is not configured' }),
@@ -223,6 +217,11 @@ export default {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
+    }
+
+    // Admin auth endpoints (public)
+    if (url.pathname.startsWith('/api/auth/admin/') && env.DATABASE_URL) {
+      return handleAuthAPI(request, url, env);
     }
 
     // User auth endpoints (public)
@@ -284,7 +283,7 @@ async function handleAuthAPI(
   url: URL,
   env: Env
 ): Promise<Response> {
-  const auth = new Auth(env.DATABASE_URL);
+  const auth = new Auth(env.DATABASE_URL, env.JWT_SECRET);
 
   try {
     // POST /api/auth/register - Register new user
