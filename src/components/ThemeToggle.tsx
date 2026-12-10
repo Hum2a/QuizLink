@@ -1,6 +1,6 @@
 import React from 'react';
 import { FaSun, FaMoon, FaDesktop } from 'react-icons/fa';
-import { useTheme } from '../contexts/ThemeContext';
+import { useTheme } from '../hooks/useTheme';
 
 interface ThemeToggleProps {
   className?: string;
@@ -13,7 +13,7 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({
   showLabel = false,
   size = 'md',
 }) => {
-  const { theme, actualTheme, setTheme, toggleTheme } = useTheme();
+  const { theme, actualTheme, toggleTheme } = useTheme();
 
   const sizeClasses = {
     sm: 'w-8 h-8 text-sm',

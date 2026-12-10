@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
-import { useSocial } from '../contexts/SocialContext';
-import type { SocialActivityType } from '../services/databaseSocialService';
+import { useSocial } from './useSocial';
 
 export const useSocialTracking = () => {
   const { addSocialActivity, updateSocialStats } = useSocial();

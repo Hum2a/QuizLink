@@ -1,5 +1,4 @@
 import { DurableObject } from 'cloudflare:workers';
-import { Database } from './database';
 import type {
   GameState,
   Player,
@@ -7,6 +6,50 @@ import type {
   WebSocketMessage,
   Env,
 } from './types';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function readJoinPayload(
+  value: unknown
+): { name: string; roomCode: string } | null {
+  if (!isRecord(value)) return null;
+  if (
+    typeof value.name !== 'string' ||
+    typeof value.roomCode !== 'string' ||
+    value.name.trim() === ''
+  ) {
+    return null;
+  }
+  return {
+    name: value.name,
+    roomCode: value.roomCode,
+  };
+}
+
+function readAnswerPayload(value: unknown): { answerIndex: number } | null {
+  if (!isRecord(value) || typeof value.answerIndex !== 'number') return null;
+  if (!Number.isInteger(value.answerIndex) || value.answerIndex < 0) {
+    return null;
+  }
+  return { answerIndex: value.answerIndex };
+}
+
+function readIconPayload(
+  value: unknown
+): { playerId: string; iconName: string } | null {
+  if (!isRecord(value)) return null;
+  if (
+    typeof value.playerId !== 'string' ||
+    typeof value.iconName !== 'string' ||
+    value.playerId === '' ||
+    value.iconName.trim() === ''
+  ) {
+    return null;
+  }
+  return { playerId: value.playerId, iconName: value.iconName };
+}
 
 // Default questions - can be customized per game
 const DEFAULT_QUESTIONS: Question[] = [
@@ -42,22 +85,18 @@ const DEFAULT_QUESTIONS: Question[] = [
   },
 ];
 
-export class GameRoom extends DurableObject {
-  private state: DurableObjectState;
-  private env: Env;
+export class GameRoom extends DurableObject<Env> {
   private sessions: Map<WebSocket, string>; // WebSocket -> playerId
   private gameState: GameState | null = null;
 
-  constructor(state: DurableObjectState, env: Env) {
-    super(state, env);
-    this.state = state;
-    this.env = env;
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
     this.sessions = new Map();
 
     // Load game state from storage
-    this.state.blockConcurrencyWhile(async () => {
+    this.ctx.blockConcurrencyWhile(async () => {
       this.gameState =
-        (await this.state.storage.get<GameState>('gameState')) || null;
+        (await this.ctx.storage.get<GameState>('gameState')) || null;
     });
   }
 
@@ -107,7 +146,7 @@ export class GameRoom extends DurableObject {
     console.log('WebSocket readyState:', webSocket.readyState);
     console.log('WebSocket URL:', webSocket.url);
     console.log('WebSocket protocol:', webSocket.protocol);
-    this.state.acceptWebSocket(webSocket);
+    this.ctx.acceptWebSocket(webSocket);
     console.log('WebSocket accepted by state');
 
     // Send current game state to new connection
@@ -159,14 +198,17 @@ export class GameRoom extends DurableObject {
     console.log('Close reason:', reason);
     console.log('Was clean:', wasClean);
 
-    const playerId = this.sessions.get(webSocket);
-    if (playerId && this.gameState) {
+    const playerId = this.playerIdFor(webSocket);
+    const stillPresent =
+      !!playerId &&
+      !!this.gameState?.players.some(player => player.id === playerId);
+    this.unbindPlayer(webSocket);
+    if (stillPresent && this.gameState && playerId) {
       console.log('Removing player:', playerId);
       // Remove player
       this.gameState.players = this.gameState.players.filter(
         p => p.id !== playerId
       );
-      this.sessions.delete(webSocket);
       await this.saveState();
       this.broadcast({
         type: 'game-state-update',
@@ -184,16 +226,34 @@ export class GameRoom extends DurableObject {
   async handleMessage(webSocket: WebSocket, message: WebSocketMessage) {
     console.log('handleMessage called with:', message);
     switch (message.type) {
-      case 'join-game':
+      case 'join-game': {
         console.log('Handling join-game message');
-        await this.handleJoinGame(webSocket, message.payload);
+        const joinPayload = readJoinPayload(message.payload);
+        if (!joinPayload) {
+          this.send(webSocket, {
+            type: 'error',
+            payload: { message: 'Invalid join payload' },
+          });
+          break;
+        }
+        await this.handleJoinGame(webSocket, joinPayload);
         break;
+      }
       case 'start-quiz':
         await this.handleStartQuiz(webSocket);
         break;
-      case 'submit-answer':
-        await this.handleSubmitAnswer(webSocket, message.payload);
+      case 'submit-answer': {
+        const answerPayload = readAnswerPayload(message.payload);
+        if (!answerPayload) {
+          this.send(webSocket, {
+            type: 'error',
+            payload: { message: 'Invalid answer payload' },
+          });
+          break;
+        }
+        await this.handleSubmitAnswer(webSocket, answerPayload);
         break;
+      }
       case 'reveal-answers':
         await this.handleRevealAnswers(webSocket);
         break;
@@ -204,9 +264,18 @@ export class GameRoom extends DurableObject {
       case 'reset-game':
         await this.handleResetGame(webSocket);
         break;
-      case 'update-player-icon':
-        await this.handleUpdatePlayerIcon(webSocket, message.payload);
+      case 'update-player-icon': {
+        const iconPayload = readIconPayload(message.payload);
+        if (!iconPayload) {
+          this.send(webSocket, {
+            type: 'error',
+            payload: { message: 'Invalid icon payload' },
+          });
+          break;
+        }
+        await this.handleUpdatePlayerIcon(webSocket, iconPayload);
         break;
+      }
       case 'close-game':
         await this.handleCloseGame(webSocket);
         break;
@@ -223,32 +292,32 @@ export class GameRoom extends DurableObject {
 
   async handleJoinGame(
     webSocket: WebSocket,
-    payload: { name: string; isAdmin: boolean; roomCode: string }
+    payload: { name: string; roomCode: string }
   ) {
     console.log('handleJoinGame called with payload:', payload);
-    const { name, isAdmin, roomCode } = payload;
+    const { name, roomCode } = payload;
+    const hasAdmin =
+      this.gameState?.players.some(player => player.isAdmin) ?? false;
+    const isAdmin = !hasAdmin;
 
     // Initialize game if it doesn't exist
     if (!this.gameState) {
       console.log('Initializing new game state');
       // For local development, skip database operations
-      const gameData = null;
       console.log('Skipping database load for local development');
 
       this.gameState = {
-        gameId: gameData?.id || crypto.randomUUID(),
+        gameId: crypto.randomUUID(),
         roomCode: roomCode || this.generateRoomCode(),
-        hostName: isAdmin ? name : gameData?.host_name || 'Host',
+        hostName: isAdmin ? name : 'Host',
         players: [],
         currentQuestion: -1,
         isQuizActive: false,
         showResults: false,
         status: 'lobby',
-        questions: gameData?.questions || DEFAULT_QUESTIONS,
+        questions: DEFAULT_QUESTIONS,
         answers: {},
-        createdAt: gameData?.created_at
-          ? new Date(gameData.created_at).getTime()
-          : Date.now(),
+        createdAt: Date.now(),
       };
       console.log('Created new game state:', this.gameState);
     }
@@ -266,7 +335,7 @@ export class GameRoom extends DurableObject {
 
     console.log('Adding player to game:', player);
     this.gameState.players.push(player);
-    this.sessions.set(webSocket, playerId);
+    this.bindPlayer(webSocket, playerId);
 
     await this.saveState();
 
@@ -278,7 +347,7 @@ export class GameRoom extends DurableObject {
     });
 
     // Broadcast player joined event to all players (except the joining player)
-    const otherSockets = this.state
+    const otherSockets = this.ctx
       .getWebSockets()
       .filter(s => s !== webSocket);
     otherSockets.forEach(socket => {
@@ -300,7 +369,7 @@ export class GameRoom extends DurableObject {
   }
 
   async handleStartQuiz(webSocket: WebSocket) {
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!this.gameState || !playerId) return;
 
     const player = this.gameState.players.find(p => p.id === playerId);
@@ -342,7 +411,7 @@ export class GameRoom extends DurableObject {
     webSocket: WebSocket,
     payload: { answerIndex: number }
   ) {
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!this.gameState || !playerId) return;
 
     const player = this.gameState.players.find(p => p.id === playerId);
@@ -367,7 +436,7 @@ export class GameRoom extends DurableObject {
   }
 
   async handleRevealAnswers(webSocket: WebSocket) {
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!this.gameState || !playerId) return;
 
     const player = this.gameState.players.find(p => p.id === playerId);
@@ -395,7 +464,7 @@ export class GameRoom extends DurableObject {
 
   async handleNextQuestion(webSocket: WebSocket) {
     console.log('handleNextQuestion called');
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!this.gameState || !playerId) {
       console.log('No game state or player ID');
       return;
@@ -449,7 +518,7 @@ export class GameRoom extends DurableObject {
   }
 
   async handleResetGame(webSocket: WebSocket) {
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!this.gameState || !playerId) return;
 
     const player = this.gameState.players.find(p => p.id === playerId);
@@ -485,6 +554,7 @@ export class GameRoom extends DurableObject {
         score: p.score,
         isAdmin: p.isAdmin,
         hasAnswered: p.hasAnswered,
+        iconName: p.iconName,
       })),
       currentQuestion: this.gameState.currentQuestion,
       isQuizActive: this.gameState.isQuizActive,
@@ -510,10 +580,15 @@ export class GameRoom extends DurableObject {
   ) {
     console.log('Handling update-player-icon:', payload);
 
-    if (!this.gameState) {
+    const sessionPlayerId = this.playerIdFor(webSocket);
+    if (!this.gameState || sessionPlayerId !== payload.playerId) {
       this.send(webSocket, {
         type: 'error',
-        payload: { message: 'Game not initialized' },
+        payload: {
+          message: this.gameState
+            ? 'You can only update your own icon'
+            : 'Game not initialized',
+        },
       });
       return;
     }
@@ -539,7 +614,7 @@ export class GameRoom extends DurableObject {
     // Broadcast the updated game state to all players
     this.broadcast({
       type: 'game-state-update',
-      payload: this.getGameState(),
+      payload: this.getPublicGameState(),
     });
 
     console.log(
@@ -561,7 +636,7 @@ export class GameRoom extends DurableObject {
     }
 
     // Get the player ID from the sessions Map
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!playerId) {
       this.send(webSocket, {
         type: 'error',
@@ -593,12 +668,12 @@ export class GameRoom extends DurableObject {
       type: 'game-closed',
       payload: {
         message: 'Game has been closed by the host',
-        gameState: this.getGameState(),
+        gameState: this.getPublicGameState(),
       },
     });
 
     // Close all WebSocket connections
-    const sockets = this.state.getWebSockets();
+    const sockets = this.ctx.getWebSockets();
     sockets.forEach(socket => {
       socket.close(1000, 'Game closed by host');
     });
@@ -608,21 +683,45 @@ export class GameRoom extends DurableObject {
 
   async saveState() {
     if (this.gameState) {
-      await this.state.storage.put('gameState', this.gameState);
+      await this.ctx.storage.put('gameState', this.gameState);
     }
   }
 
   broadcast(message: WebSocketMessage) {
-    const sockets = this.state.getWebSockets();
+    const sockets = this.ctx.getWebSockets();
     sockets.forEach(socket => {
       this.send(socket, message);
     });
   }
 
+  private bindPlayer(webSocket: WebSocket, playerId: string) {
+    this.sessions.set(webSocket, playerId);
+    webSocket.serializeAttachment({ playerId });
+  }
+
+  private unbindPlayer(webSocket: WebSocket) {
+    this.sessions.delete(webSocket);
+    webSocket.serializeAttachment(null);
+  }
+
+  private playerIdFor(webSocket: WebSocket): string | null {
+    const cached = this.sessions.get(webSocket);
+    if (cached) return cached;
+
+    const attached = webSocket.deserializeAttachment() as {
+      playerId?: unknown;
+    } | null;
+    if (attached && typeof attached.playerId === 'string') {
+      this.sessions.set(webSocket, attached.playerId);
+      return attached.playerId;
+    }
+    return null;
+  }
+
   getSocketId(webSocket: WebSocket): string | null {
     // Since we're using WebSocket objects as keys in the sessions Map,
     // we need to find the player ID associated with this WebSocket
-    return this.sessions.get(webSocket) || null;
+    return this.playerIdFor(webSocket) || null;
   }
 
   async handleLeaveGame(webSocket: WebSocket) {
@@ -637,7 +736,7 @@ export class GameRoom extends DurableObject {
     }
 
     // Get the player leaving
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!playerId) {
       this.send(webSocket, {
         type: 'error',
@@ -663,8 +762,7 @@ export class GameRoom extends DurableObject {
       p => p.id !== playerId
     );
 
-    // Remove from sessions
-    this.sessions.delete(webSocket);
+    this.unbindPlayer(webSocket);
 
     // If the leaving player was an admin and there are other players, promote another player to admin
     if (leaver.isAdmin && this.gameState.players.length > 0) {
@@ -688,7 +786,7 @@ export class GameRoom extends DurableObject {
       payload: {
         message: `${leaver.name} has left the game`,
         playerName: leaver.name,
-        gameState: this.getGameState(),
+        gameState: this.getPublicGameState(),
       },
     });
 

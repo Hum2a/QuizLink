@@ -67,7 +67,7 @@ function ResetPassword() {
       } else {
         setMessage(data.message || 'Failed to reset password');
       }
-    } catch (error) {
+    } catch {
       setMessage('Network error. Please try again.');
     } finally {
       setIsLoading(false);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { FaTrophy, FaStar, FaFire } from 'react-icons/fa';
-import { useAchievements } from '../contexts/AchievementContext';
+import { useAchievements } from '../hooks/useAchievements';
 
 interface AchievementProgressProps {
   className?: string;
@@ -18,7 +18,6 @@ const AchievementProgress: React.FC<AchievementProgressProps> = ({
     totalCount,
     totalPoints,
     getRecentUnlocks,
-    unlockedAchievements,
   } = useAchievements();
 
   const progressPercentage = (unlockedCount / totalCount) * 100;

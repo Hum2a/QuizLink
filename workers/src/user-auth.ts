@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 
 export interface User {
   id: string;
@@ -12,10 +12,13 @@ export interface User {
 }
 
 export class UserAuth {
-  private sql: ReturnType<typeof neon>;
+  private sql: NeonQueryFunction<false, false>;
   private jwtSecret: string;
 
-  constructor(databaseUrl: string, jwtSecret: string = 'user-jwt-secret-key') {
+  constructor(databaseUrl: string, jwtSecret: string) {
+    if (!jwtSecret) {
+      throw new Error('JWT_SECRET is required');
+    }
     this.sql = neon(databaseUrl);
     this.jwtSecret = jwtSecret;
   }
@@ -69,18 +72,60 @@ export class UserAuth {
     return `${signatureInput}.${encodedSignature}`;
   }
 
-  async verifyToken(token: string): Promise<any | null> {
+  async verifyToken(token: string): Promise<{
+    userId: string;
+    email?: string;
+    username?: string;
+    exp: number;
+  } | null> {
     try {
       const parts = token.split('.');
       if (parts.length !== 3) return null;
 
-      const payload = JSON.parse(atob(parts[1]));
+      const [encodedHeader, encodedPayload, encodedSignature] = parts;
+      const signatureInput = `${encodedHeader}.${encodedPayload}`;
 
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        'raw',
+        encoder.encode(this.jwtSecret),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['verify']
+      );
+
+      const signature = Uint8Array.from(atob(encodedSignature), c =>
+        c.charCodeAt(0)
+      );
+      const isValid = await crypto.subtle.verify(
+        'HMAC',
+        key,
+        signature,
+        encoder.encode(signatureInput)
+      );
+      if (!isValid) return null;
+
+      const payload = JSON.parse(atob(encodedPayload)) as {
+        userId?: unknown;
+        email?: unknown;
+        username?: unknown;
+        exp?: unknown;
+      };
+
+      if (typeof payload.userId !== 'string' || typeof payload.exp !== 'number') {
+        return null;
+      }
       if (payload.exp < Math.floor(Date.now() / 1000)) {
         return null;
       }
 
-      return payload;
+      return {
+        userId: payload.userId,
+        email: typeof payload.email === 'string' ? payload.email : undefined,
+        username:
+          typeof payload.username === 'string' ? payload.username : undefined,
+        exp: payload.exp,
+      };
     } catch {
       return null;
     }
@@ -129,7 +174,7 @@ export class UserAuth {
       RETURNING id, email, username, display_name, avatar_color, total_games_played, total_score, highest_score
     `;
 
-    const user: User = result[0];
+    const user = result[0] as User;
     const token = await this.generateToken(user);
 
     return { user, token };
@@ -184,10 +229,14 @@ export class UserAuth {
       WHERE id = ${payload.userId}
     `;
 
-    return result.length > 0 ? result[0] : null;
+    return result.length > 0 ? (result[0] as User) : null;
   }
 
-  async getUserProfile(userId: string): Promise<any> {
+  async getUserProfile(userId: string): Promise<{
+    user: Record<string, unknown>;
+    recent_games: Record<string, unknown>[];
+    quiz_stats: Record<string, unknown>[];
+  } | null> {
     const user = await this.sql`
       SELECT id, email, username, display_name, avatar_color,
              total_games_played, total_score, highest_score,
@@ -256,7 +305,7 @@ export class UserAuth {
     const user = result[0];
 
     // Generate reset token (expires in 1 hour)
-    const resetToken = await this.generateResetToken(user.id);
+    const resetToken = await this.generateResetToken();
 
     // Store reset token in database
     await this.sql`
@@ -324,7 +373,7 @@ export class UserAuth {
     };
   }
 
-  private async generateResetToken(userId: string): Promise<string> {
+  private async generateResetToken(): Promise<string> {
     // Generate a random token
     const array = new Uint8Array(32);
     crypto.getRandomValues(array);

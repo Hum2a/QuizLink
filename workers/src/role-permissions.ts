@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 
 export interface Role {
   id: string;
@@ -19,6 +19,21 @@ export interface UserRole {
   expires_at?: string;
 }
 
+export interface UserWithRoles {
+  id: string;
+  email: string;
+  username: string;
+  display_name: string;
+  created_at: string;
+  roles: Array<{
+    id: string;
+    name: string;
+    display_name: string;
+    assigned_at: string;
+    expires_at: string | null;
+  }>;
+}
+
 export interface Permission {
   id: string;
   name: string;
@@ -28,7 +43,7 @@ export interface Permission {
 }
 
 export class RolePermissions {
-  private sql: ReturnType<typeof neon>;
+  private sql: NeonQueryFunction<false, false>;
 
   constructor(databaseUrl: string) {
     this.sql = neon(databaseUrl);
@@ -170,7 +185,7 @@ export class RolePermissions {
       LIMIT 1
     `;
 
-    return (result as any[]).length > 0;
+    return result.length > 0;
   }
 
   // Check if user has any of the specified roles
@@ -185,7 +200,7 @@ export class RolePermissions {
       LIMIT 1
     `;
 
-    return (result as any[]).length > 0;
+    return result.length > 0;
   }
 
   // Assign role to user
@@ -199,13 +214,13 @@ export class RolePermissions {
       SELECT id FROM roles WHERE name = ${roleName}
     `;
 
-    if ((role as any[]).length === 0) {
+    if (role.length === 0) {
       throw new Error(`Role ${roleName} not found`);
     }
 
     await this.sql`
       INSERT INTO user_roles (user_id, role_id, assigned_by, expires_at)
-      VALUES (${userId}, ${(role as any[])[0].id}, ${assignedBy}, ${
+      VALUES (${userId}, ${role[0].id}, ${assignedBy}, ${
       expiresAt || null
     })
       ON CONFLICT (user_id, role_id) DO UPDATE SET
@@ -227,7 +242,7 @@ export class RolePermissions {
   }
 
   // Get all users with their roles
-  async getUsersWithRoles(): Promise<any[]> {
+  async getUsersWithRoles(): Promise<UserWithRoles[]> {
     const result = await this.sql`
       SELECT
         ua.id,
@@ -254,7 +269,7 @@ export class RolePermissions {
       ORDER BY ua.display_name
     `;
 
-    return result as any[];
+    return result as UserWithRoles[];
   }
 
   // Get all roles

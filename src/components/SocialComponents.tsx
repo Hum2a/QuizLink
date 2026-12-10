@@ -1,15 +1,5 @@
 import React, { useState } from 'react';
-import {
-  FaUserPlus,
-  FaUserMinus,
-  FaCheck,
-  FaTimes,
-  FaTrophy,
-  FaStar,
-  FaFire,
-  FaClock,
-} from 'react-icons/fa';
-import { useSocial } from '../contexts/SocialContext';
+import { FaUserMinus } from 'react-icons/fa';
 import {
   getActivityIcon,
   getActivityColor,
@@ -27,21 +17,22 @@ export const SocialActivityCard: React.FC<SocialActivityCardProps> = ({
   className = '',
 }) => {
   const getActivityMessage = (activity: SocialActivity): string => {
+    const data = activity.data ?? {};
     switch (activity.type) {
       case 'quiz_completed':
-        return `completed "${activity.data.quizTitle}" with ${activity.data.score}%`;
+        return `completed "${data.quizTitle}" with ${data.score}%`;
       case 'achievement_unlocked':
-        return `unlocked achievement "${activity.data.achievementTitle}"`;
+        return `unlocked achievement "${data.achievementTitle}"`;
       case 'friend_added':
-        return `became friends with ${activity.data.friendName}`;
+        return `became friends with ${data.friendName}`;
       case 'high_score':
-        return `achieved a new high score of ${activity.data.score}%`;
+        return `achieved a new high score of ${data.score}%`;
       case 'streak_milestone':
-        return `reached a ${activity.data.streak} day streak!`;
+        return `reached a ${data.streak} day streak!`;
       case 'quiz_created':
-        return `created a new quiz "${activity.data.quizTitle}"`;
+        return `created a new quiz "${data.quizTitle}"`;
       case 'level_up':
-        return `leveled up to level ${activity.data.level}!`;
+        return `leveled up to level ${data.level}!`;
       default:
         return 'performed an activity';
     }
@@ -83,7 +74,7 @@ export const SocialActivityCard: React.FC<SocialActivityCardProps> = ({
         </div>
       </div>
 
-      {activity.data.details && (
+      {activity.data?.details && (
         <div className="activity-details">{activity.data.details}</div>
       )}
 

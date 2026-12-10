@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useRecommendations } from '../contexts/RecommendationContext';
+import { useRecommendations } from './useRecommendations';
 import type { PlayHistoryEntry } from '../services/recommendationEngine';
 
 export const useRecommendationTracking = () => {

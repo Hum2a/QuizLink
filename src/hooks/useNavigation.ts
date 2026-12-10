@@ -1,15 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useCallback } from 'react';
-import {
-  navigationRoutes,
-  getRouteByPath,
-  getPublicRoutes,
-  getAuthRequiredRoutes,
-  getAdminRoutes,
-  getDeveloperRoutes,
-  routeGroups,
-  type AppRoute,
-} from '../navigation';
+import { navigationRoutes, getRouteByPath, routeGroups } from '../navigation';
 
 export const useNavigation = () => {
   const location = useLocation();

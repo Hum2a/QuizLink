@@ -1,8 +1,9 @@
-import { neon } from '@neondatabase/serverless';
-import type { GameState, Question, Player } from './types';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
+import type { Question } from './types';
 
 export class Database {
-  private sql: ReturnType<typeof neon>;
+  // Public so route handlers can run queries without duplicating the client.
+  readonly sql: NeonQueryFunction<false, false>;
 
   constructor(databaseUrl: string) {
     this.sql = neon(databaseUrl);
@@ -36,7 +37,9 @@ export class Database {
   }
 
   // Get game by room code
-  async getGameByRoomCode(roomCode: string): Promise<any> {
+  async getGameByRoomCode(
+    roomCode: string
+  ): Promise<Record<string, unknown> | null> {
     const result = await this.sql`
       SELECT * FROM games WHERE room_code = ${roomCode} LIMIT 1
     `;
@@ -52,7 +55,7 @@ export class Database {
       ORDER BY display_order ASC
     `;
     
-    return result.map((row: any) => ({
+    return result.map(row => ({
       id: row.id,
       question: row.question,
       options: typeof row.options === 'string' ? JSON.parse(row.options) : row.options,
@@ -131,7 +134,7 @@ export class Database {
   }
 
   // Get leaderboard (top scores across all games)
-  async getLeaderboard(limit: number = 10): Promise<any[]> {
+  async getLeaderboard(limit: number = 10): Promise<Record<string, unknown>[]> {
     const result = await this.sql`
       SELECT p.name, p.score, g.room_code, gh.completed_at
       FROM players p

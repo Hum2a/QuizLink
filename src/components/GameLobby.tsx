@@ -28,7 +28,7 @@ interface GameLobbyProps {
   onLogout: () => void;
   onKickPlayer?: (playerId: string) => void;
   onToggleMute?: (playerId: string) => void;
-  onUpdateSettings?: (settings: Record<string, any>) => void;
+  onUpdateSettings?: (settings: Record<string, unknown>) => void;
   onResetGame?: () => void;
   onToggleRoomLock?: () => void;
   onUpdatePlayerIcon?: (playerId: string, iconName: string) => void;

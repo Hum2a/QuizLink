@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
-import { useAchievements } from '../contexts/AchievementContext';
-import type { AchievementRequirement } from '../types/achievements';
+import { useAchievements } from './useAchievements';
 
 export const useAchievementTracking = () => {
   const { checkAchievement, unlockAchievement } = useAchievements();

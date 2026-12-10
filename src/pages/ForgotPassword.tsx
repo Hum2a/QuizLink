@@ -34,7 +34,7 @@ function ForgotPassword() {
       } else {
         setMessage(data.error || 'Failed to send reset email');
       }
-    } catch (error) {
+    } catch {
       setMessage('Network error. Please try again.');
     } finally {
       setIsLoading(false);

@@ -2,13 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { usePermissions } from '../hooks/usePermissions';
 import { userAuthService } from '../services/userAuth';
 import { config } from '../config';
-import {
-  FaUsers,
-  FaUserPlus,
-  FaUserEdit,
-  FaUserMinus,
-  FaShieldAlt,
-} from 'react-icons/fa';
+import { FaUsers, FaUserPlus, FaShieldAlt } from 'react-icons/fa';
 import '../styles/admin.css';
 
 interface User {
@@ -27,7 +21,7 @@ interface User {
 }
 
 const UserManagement: React.FC = () => {
-  const { permissions, isDeveloper, isAdmin } = usePermissions();
+  const { isDeveloper, isAdmin } = usePermissions();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

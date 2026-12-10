@@ -42,6 +42,30 @@ export interface LeaderboardEntry {
   lastPlayed: Date;
 }
 
+export interface SocialActivityData {
+  quizTitle?: string;
+  score?: number;
+  totalQuestions?: number;
+  timeSpent?: number;
+  percentage?: number;
+  achievementTitle?: string;
+  achievementDescription?: string;
+  points?: number;
+  streak?: number;
+  milestone?: string | number;
+  category?: string;
+  difficulty?: string;
+  questionCount?: number;
+  level?: number;
+  experience?: number;
+  previousLevel?: number;
+  friendName?: string;
+  friendUsername?: string;
+  details?: string;
+  requestId?: string;
+  challengeId?: string;
+}
+
 export interface SocialActivity {
   id: string;
   userId: string;
@@ -49,7 +73,7 @@ export interface SocialActivity {
   displayName: string;
   avatar?: string;
   type: SocialActivityType;
-  data: any;
+  data: SocialActivityData;
   createdAt: Date;
   isPublic: boolean;
 }
@@ -69,7 +93,7 @@ export interface SocialNotification {
   type: NotificationType;
   title: string;
   message: string;
-  data?: any;
+  data?: SocialActivityData;
   read: boolean;
   createdAt: Date;
 }
@@ -260,7 +284,7 @@ export class LocalSocialService implements SocialService {
 
   async acceptFriendRequest(requestId: string): Promise<void> {
     // Find and update the request
-    for (const [userId, requests] of this.friendRequests.entries()) {
+    for (const [, requests] of this.friendRequests.entries()) {
       const request = requests.find(r => r.id === requestId);
       if (request) {
         request.status = 'accepted';
@@ -307,7 +331,7 @@ export class LocalSocialService implements SocialService {
   }
 
   async declineFriendRequest(requestId: string): Promise<void> {
-    for (const [userId, requests] of this.friendRequests.entries()) {
+    for (const [, requests] of this.friendRequests.entries()) {
       const request = requests.find(r => r.id === requestId);
       if (request) {
         request.status = 'declined';
@@ -393,7 +417,7 @@ export class LocalSocialService implements SocialService {
   }
 
   async markNotificationAsRead(notificationId: string): Promise<void> {
-    for (const [userId, notifications] of this.notifications.entries()) {
+    for (const [, notifications] of this.notifications.entries()) {
       const notification = notifications.find(n => n.id === notificationId);
       if (notification) {
         notification.read = true;
@@ -439,7 +463,7 @@ export class LocalSocialService implements SocialService {
   }
 
   async acceptQuizChallenge(challengeId: string): Promise<void> {
-    for (const [userId, challenges] of this.quizChallenges.entries()) {
+    for (const [, challenges] of this.quizChallenges.entries()) {
       const challenge = challenges.find(c => c.id === challengeId);
       if (challenge) {
         challenge.status = 'accepted';
@@ -450,7 +474,7 @@ export class LocalSocialService implements SocialService {
   }
 
   async declineQuizChallenge(challengeId: string): Promise<void> {
-    for (const [userId, challenges] of this.quizChallenges.entries()) {
+    for (const [, challenges] of this.quizChallenges.entries()) {
       const challenge = challenges.find(c => c.id === challengeId);
       if (challenge) {
         challenge.status = 'declined';
@@ -464,7 +488,7 @@ export class LocalSocialService implements SocialService {
     challengeId: string,
     scores: { fromUser: number; toUser: number }
   ): Promise<void> {
-    for (const [userId, challenges] of this.quizChallenges.entries()) {
+    for (const [, challenges] of this.quizChallenges.entries()) {
       const challenge = challenges.find(c => c.id === challengeId);
       if (challenge) {
         challenge.status = 'completed';
@@ -515,10 +539,11 @@ export class LocalSocialService implements SocialService {
 
   private async addNotification(
     userId: string,
-    notification: Omit<SocialNotification, 'id' | 'createdAt' | 'read'>
+    notification: Omit<SocialNotification, 'id' | 'createdAt' | 'read' | 'userId'>
   ): Promise<void> {
     const newNotification: SocialNotification = {
       ...notification,
+      userId,
       id: `notif_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       createdAt: new Date(),
       read: false,

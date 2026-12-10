@@ -1,6 +1,6 @@
 import React from 'react';
 import { FaTrophy, FaLock, FaCheck } from 'react-icons/fa';
-import { useAchievements } from '../contexts/AchievementContext';
+import { useAchievements } from '../hooks/useAchievements';
 import {
   getRarityColor,
   getRarityGradient,

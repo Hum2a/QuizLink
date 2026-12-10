@@ -103,7 +103,11 @@ export const navigationRoutes: AppRoute[] = [
   {
     path: '/mobile/play/:quizId',
     element: (
-      <MobileGameFlow quiz={{} as any} questions={[]} onComplete={() => {}} />
+      <MobileGameFlow
+        quiz={{ id: 'demo', title: 'Demo Quiz', difficulty: 'easy' }}
+        questions={[]}
+        onComplete={() => {}}
+      />
     ),
     title: 'Mobile Quiz Play',
     description: 'Mobile-optimized quiz playing experience',

@@ -1,6 +1,6 @@
 export interface WebSocketMessage {
   type: string;
-  payload?: any;
+  payload?: unknown;
 }
 
 export class WebSocketClient {
@@ -10,7 +10,7 @@ export class WebSocketClient {
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 5;
   private reconnectDelay = 1000;
-  private messageHandlers: Map<string, (payload: any) => void> = new Map();
+  private messageHandlers: Map<string, (payload: unknown) => void> = new Map();
 
   constructor(wsUrl: string, roomCode: string) {
     this.wsUrl = wsUrl;
@@ -78,11 +78,11 @@ export class WebSocketClient {
     });
   }
 
-  on(eventType: string, handler: (payload: any) => void) {
-    this.messageHandlers.set(eventType, handler);
+  on<T>(eventType: string, handler: (payload: T) => void) {
+    this.messageHandlers.set(eventType, handler as (payload: unknown) => void);
   }
 
-  emit(eventType: string, payload?: any) {
+  emit(eventType: string, payload?: unknown) {
     console.log(
       'Emitting event:',
       eventType,

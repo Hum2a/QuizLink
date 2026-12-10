@@ -1,41 +1,15 @@
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import React, { useEffect, useState, type ReactNode } from 'react';
 import {
   ACHIEVEMENTS,
   getAchievementById,
   getTotalPoints,
-  type Achievement,
   type UserAchievement,
   type AchievementRequirement,
 } from '../types/achievements';
-
-interface AchievementContextType {
-  userAchievements: UserAchievement[];
-  unlockedAchievements: UserAchievement[];
-  lockedAchievements: Achievement[];
-  totalPoints: number;
-  unlockedCount: number;
-  totalCount: number;
-  checkAchievement: (
-    requirement: AchievementRequirement,
-    value: number
-  ) => void;
-  unlockAchievement: (achievementId: string) => void;
-  getProgress: (achievementId: string) => number;
-  isUnlocked: (achievementId: string) => boolean;
-  getRecentUnlocks: (count?: number) => UserAchievement[];
-  loading: boolean;
-  error: string | null;
-}
-
-const AchievementContext = createContext<AchievementContextType | undefined>(
-  undefined
-);
+import {
+  AchievementContext,
+  type AchievementContextType,
+} from './achievement';
 
 interface AchievementProviderProps {
   children: ReactNode;
@@ -220,15 +194,3 @@ export const AchievementProvider: React.FC<AchievementProviderProps> = ({
     </AchievementContext.Provider>
   );
 };
-
-export const useAchievements = (): AchievementContextType => {
-  const context = useContext(AchievementContext);
-  if (context === undefined) {
-    throw new Error(
-      'useAchievements must be used within an AchievementProvider'
-    );
-  }
-  return context;
-};
-
-export default AchievementContext;

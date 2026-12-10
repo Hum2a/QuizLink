@@ -68,6 +68,30 @@ export interface RecommendationReason {
   description: string;
 }
 
+export interface RecommendableQuiz {
+  id: string;
+  title: string;
+  category: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  topics?: string[];
+  times_played?: number;
+}
+
+interface StoredPreference {
+  userId: string;
+  lastUpdated: string;
+  categories: Array<
+    Omit<CategoryPreference, 'lastPlayed'> & { lastPlayed: string }
+  >;
+  difficulties: Array<
+    Omit<DifficultyPreference, 'lastPlayed'> & { lastPlayed: string }
+  >;
+  topics: Array<Omit<TopicPreference, 'lastPlayed'> & { lastPlayed: string }>;
+  playHistory: Array<
+    Omit<PlayHistoryEntry, 'playedAt'> & { playedAt: string }
+  >;
+}
+
 export interface RecommendationEngine {
   getUserPreferences: (userId: string) => Promise<UserPreference | null>;
   updateUserPreferences: (
@@ -98,9 +122,9 @@ export interface RecommendationEngine {
 // Recommendation algorithms
 export class QuizRecommendationEngine implements RecommendationEngine {
   private preferences: Map<string, UserPreference> = new Map();
-  private allQuizzes: any[] = []; // Will be populated with actual quiz data
+  private allQuizzes: RecommendableQuiz[] = [];
 
-  constructor(quizzes: any[] = []) {
+  constructor(quizzes: RecommendableQuiz[] = []) {
     this.allQuizzes = quizzes;
     this.loadPreferences();
   }
@@ -109,24 +133,24 @@ export class QuizRecommendationEngine implements RecommendationEngine {
     try {
       const saved = localStorage.getItem('quizlink-user-preferences');
       if (saved) {
-        const parsed = JSON.parse(saved);
-        Object.entries(parsed).forEach(([userId, prefs]: [string, any]) => {
+        const parsed = JSON.parse(saved) as Record<string, StoredPreference>;
+        Object.entries(parsed).forEach(([userId, prefs]) => {
           this.preferences.set(userId, {
             ...prefs,
             lastUpdated: new Date(prefs.lastUpdated),
-            categories: prefs.categories.map((cat: any) => ({
+            categories: prefs.categories.map(cat => ({
               ...cat,
               lastPlayed: new Date(cat.lastPlayed),
             })),
-            difficulties: prefs.difficulties.map((diff: any) => ({
+            difficulties: prefs.difficulties.map(diff => ({
               ...diff,
               lastPlayed: new Date(diff.lastPlayed),
             })),
-            topics: prefs.topics.map((topic: any) => ({
+            topics: prefs.topics.map(topic => ({
               ...topic,
               lastPlayed: new Date(topic.lastPlayed),
             })),
-            playHistory: prefs.playHistory.map((entry: any) => ({
+            playHistory: prefs.playHistory.map(entry => ({
               ...entry,
               playedAt: new Date(entry.playedAt),
             })),
@@ -140,7 +164,7 @@ export class QuizRecommendationEngine implements RecommendationEngine {
 
   private savePreferences(): void {
     try {
-      const toSave: Record<string, any> = {};
+      const toSave: Record<string, unknown> = {};
       this.preferences.forEach((prefs, userId) => {
         toSave[userId] = {
           ...prefs,
@@ -421,7 +445,7 @@ export class QuizRecommendationEngine implements RecommendationEngine {
   ): Promise<Recommendation[]> {
     // Sort by play count and recent activity
     const trendingQuizzes = [...this.allQuizzes]
-      .sort((a, b) => (b.play_count || 0) - (a.play_count || 0))
+      .sort((a, b) => (b.times_played || 0) - (a.times_played || 0))
       .slice(0, limit);
 
     return trendingQuizzes.map(quiz => ({
@@ -436,7 +460,7 @@ export class QuizRecommendationEngine implements RecommendationEngine {
         confidence: 75,
         description: 'Popular among other users',
       },
-      explanation: `Played by ${quiz.play_count || 0} users`,
+      explanation: `Played by ${quiz.times_played || 0} users`,
     }));
   }
 
@@ -614,7 +638,7 @@ export class QuizRecommendationEngine implements RecommendationEngine {
 
 // Helper functions
 export const createRecommendationEngine = (
-  quizzes: any[]
+  quizzes: RecommendableQuiz[] = []
 ): RecommendationEngine => {
   return new QuizRecommendationEngine(quizzes);
 };

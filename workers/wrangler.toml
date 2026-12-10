@@ -41,6 +41,8 @@ name = "quizlink-api"
 vars = { ENVIRONMENT = "production" }
 
 # Secrets (set via: wrangler secret put SECRET_NAME)
+# - JWT_SECRET: HMAC key for user auth tokens
+#   Run: wrangler secret put JWT_SECRET
 # - DATABASE_URL: Your Neon PostgreSQL connection string
 #   Run: wrangler secret put DATABASE_URL
 #   Then paste: postgresql://user:password@host/dbname?sslmode=require

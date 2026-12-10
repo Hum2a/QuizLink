@@ -53,6 +53,30 @@ export interface LeaderboardEntry {
   lastPlayed: Date;
 }
 
+export interface SocialActivityData {
+  quizTitle?: string;
+  score?: number;
+  totalQuestions?: number;
+  timeSpent?: number;
+  percentage?: number;
+  achievementTitle?: string;
+  achievementDescription?: string;
+  points?: number;
+  streak?: number;
+  milestone?: string | number;
+  category?: string;
+  difficulty?: string;
+  questionCount?: number;
+  level?: number;
+  experience?: number;
+  previousLevel?: number;
+  friendName?: string;
+  friendUsername?: string;
+  details?: string;
+  requestId?: string;
+  challengeId?: string;
+}
+
 export interface SocialActivity {
   id: string;
   userId: string;
@@ -60,7 +84,7 @@ export interface SocialActivity {
   displayName: string;
   avatarUrl?: string;
   type: SocialActivityType;
-  data: any;
+  data: SocialActivityData;
   createdAt: Date;
   isPublic: boolean;
 }
@@ -80,7 +104,7 @@ export interface SocialNotification {
   type: NotificationType;
   title: string;
   message: string;
-  data?: any;
+  data?: SocialActivityData;
   read: boolean;
   createdAt: Date;
 }
@@ -216,16 +240,43 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async getFriends(userId: string): Promise<Friend[]> {
-    const friends = await this.makeRequest<Friend[]>('/api/social/friends');
+    void userId;
+    const friends = await this.makeRequest<
+      Array<
+        Friend & {
+          friend_id?: string;
+          created_at?: string;
+          accepted_at?: string;
+          display_name?: string;
+          avatar_url?: string;
+          is_online?: boolean;
+          last_active?: string;
+        }
+      >
+    >('/api/social/friends');
     return friends.map(friend => ({
-      ...friend,
-      createdAt: new Date(friend.createdAt),
-      acceptedAt: friend.acceptedAt ? new Date(friend.acceptedAt) : undefined,
-      lastActive: friend.lastActive ? new Date(friend.lastActive) : undefined,
+      id: friend.id,
+      userId: friend.userId || userId,
+      friendId: friend.friendId ?? friend.friend_id ?? '',
+      status: friend.status,
+      createdAt: new Date(friend.createdAt ?? friend.created_at ?? Date.now()),
+      acceptedAt:
+        friend.acceptedAt || friend.accepted_at
+          ? new Date(friend.acceptedAt ?? friend.accepted_at ?? Date.now())
+          : undefined,
+      username: friend.username,
+      displayName: friend.displayName ?? friend.display_name,
+      avatarUrl: friend.avatarUrl ?? friend.avatar_url,
+      isOnline: friend.isOnline ?? friend.is_online,
+      lastActive:
+        friend.lastActive || friend.last_active
+          ? new Date(friend.lastActive ?? friend.last_active ?? Date.now())
+          : undefined,
     }));
   }
 
   async getFriendRequests(userId: string): Promise<FriendRequest[]> {
+    void userId;
     const requests = await this.makeRequest<FriendRequest[]>(
       '/api/social/friend-requests'
     );
@@ -236,7 +287,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async sendFriendRequest(
-    fromUserId: string,
+    _fromUserId: string,
     toUserId: string,
     message?: string
   ): Promise<void> {
@@ -258,7 +309,7 @@ export class DatabaseSocialService implements SocialService {
     });
   }
 
-  async removeFriend(userId: string, friendId: string): Promise<void> {
+  async removeFriend(_userId: string, friendId: string): Promise<void> {
     await this.makeRequest(`/api/social/friends/${friendId}`, {
       method: 'DELETE',
     });
@@ -301,13 +352,54 @@ export class DatabaseSocialService implements SocialService {
     userId: string,
     limit: number = 20
   ): Promise<SocialActivity[]> {
-    const feed = await this.makeRequest<SocialActivity[]>(
-      `/api/social/feed?limit=${limit}`
-    );
-    return feed.map(activity => ({
-      ...activity,
-      createdAt: new Date(activity.createdAt),
-    }));
+    void userId;
+    const feed = await this.makeRequest<
+      Array<{
+        id: string;
+        user_id?: string;
+        userId?: string;
+        username: string;
+        display_name?: string;
+        displayName?: string;
+        avatar_url?: string;
+        avatarUrl?: string;
+        activity_type?: SocialActivityType;
+        type?: SocialActivityType;
+        activity_data?: SocialActivityData | string | null;
+        data?: SocialActivityData;
+        created_at?: string;
+        createdAt?: string;
+        is_public?: boolean;
+        isPublic?: boolean;
+      }>
+    >(`/api/social/feed?limit=${limit}`);
+    return feed.map(activity => {
+      const rawData = activity.data ?? activity.activity_data ?? {};
+      let data: SocialActivityData = {};
+      if (typeof rawData === 'string') {
+        try {
+          data = JSON.parse(rawData) as SocialActivityData;
+        } catch {
+          data = {};
+        }
+      } else if (rawData) {
+        data = rawData;
+      }
+      return {
+        id: activity.id,
+        userId: activity.userId ?? activity.user_id ?? '',
+        username: activity.username,
+        displayName:
+          activity.displayName ?? activity.display_name ?? activity.username,
+        avatarUrl: activity.avatarUrl ?? activity.avatar_url,
+        type: activity.type ?? activity.activity_type ?? 'quiz_completed',
+        data: data ?? {},
+        createdAt: new Date(
+          activity.createdAt ?? activity.created_at ?? Date.now()
+        ),
+        isPublic: activity.isPublic ?? activity.is_public ?? true,
+      };
+    });
   }
 
   async addSocialActivity(
@@ -324,6 +416,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async getNotifications(userId: string): Promise<SocialNotification[]> {
+    void userId;
     const notifications = await this.makeRequest<SocialNotification[]>(
       '/api/social/notifications'
     );
@@ -340,6 +433,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async markAllNotificationsAsRead(userId: string): Promise<void> {
+    void userId;
     await this.makeRequest('/api/social/notifications/read-all', {
       method: 'PUT',
     });
@@ -348,21 +442,25 @@ export class DatabaseSocialService implements SocialService {
   async createQuizChallenge(
     challenge: Omit<QuizChallenge, 'id' | 'createdAt'>
   ): Promise<void> {
+    void challenge;
     // This would need to be implemented in the backend
     throw new Error('Quiz challenges not yet implemented in backend');
   }
 
   async getQuizChallenges(userId: string): Promise<QuizChallenge[]> {
+    void userId;
     // This would need to be implemented in the backend
     return [];
   }
 
   async acceptQuizChallenge(challengeId: string): Promise<void> {
+    void challengeId;
     // This would need to be implemented in the backend
     throw new Error('Quiz challenges not yet implemented in backend');
   }
 
   async declineQuizChallenge(challengeId: string): Promise<void> {
+    void challengeId;
     // This would need to be implemented in the backend
     throw new Error('Quiz challenges not yet implemented in backend');
   }
@@ -371,11 +469,14 @@ export class DatabaseSocialService implements SocialService {
     challengeId: string,
     scores: { fromUser: number; toUser: number }
   ): Promise<void> {
+    void challengeId;
+    void scores;
     // This would need to be implemented in the backend
     throw new Error('Quiz challenges not yet implemented in backend');
   }
 
   async getSocialStats(userId: string): Promise<SocialStats> {
+    void userId;
     const stats = await this.makeRequest<SocialStats>('/api/social/stats');
     return {
       ...stats,
@@ -384,7 +485,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async updateSocialStats(
-    userId: string,
+    _userId: string,
     stats: Partial<SocialStats>
   ): Promise<void> {
     await this.makeRequest('/api/social/stats', {

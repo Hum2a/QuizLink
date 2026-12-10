@@ -1,5 +1,9 @@
 import { GameRoom } from './game-room';
-import { AdminAPI } from './admin-api';
+import {
+  AdminAPI,
+  type QuestionBankItem,
+  type QuizTemplate,
+} from './admin-api';
 import { Auth } from './auth';
 import { UserAuth } from './user-auth';
 import { Database } from './database';
@@ -199,6 +203,22 @@ export default {
       return stub.fetch(new Request(`${url.origin}/state`));
     }
 
+    if (
+      !env.JWT_SECRET &&
+      (url.pathname.startsWith('/api/auth/') ||
+        url.pathname.startsWith('/api/user/') ||
+        url.pathname.startsWith('/api/social/') ||
+        url.pathname.startsWith('/api/admin/'))
+    ) {
+      return new Response(
+        JSON.stringify({ error: 'Server auth is not configured' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     // Admin auth endpoints (public)
     if (url.pathname.startsWith('/api/auth/admin/') && env.DATABASE_URL) {
       return handleAuthAPI(request, url, env);
@@ -263,7 +283,7 @@ async function handleAuthAPI(
   url: URL,
   env: Env
 ): Promise<Response> {
-  const auth = new Auth(env.DATABASE_URL);
+  const auth = new Auth(env.DATABASE_URL, env.JWT_SECRET);
 
   try {
     // POST /api/auth/register - Register new user
@@ -381,7 +401,7 @@ async function handleUserAuthAPI(
   env: Env
 ): Promise<Response> {
   try {
-    const userAuth = new UserAuth(env.DATABASE_URL);
+    const userAuth = new UserAuth(env.DATABASE_URL, env.JWT_SECRET);
     // POST /api/auth/user/register
     if (
       url.pathname === '/api/auth/user/register' &&
@@ -574,7 +594,7 @@ async function handleUserAuthAPI(
         return new Response(JSON.stringify(result), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
-      } catch (error) {
+      } catch {
         return new Response(
           JSON.stringify({ error: 'Failed to process password reset request' }),
           {
@@ -610,7 +630,7 @@ async function handleUserAuthAPI(
         return new Response(JSON.stringify(result), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
-      } catch (error) {
+      } catch {
         return new Response(
           JSON.stringify({ error: 'Failed to reset password' }),
           {
@@ -640,7 +660,7 @@ async function handleUserAPI(
   env: Env
 ): Promise<Response> {
   // Verify user authentication
-  const userAuth = new UserAuth(env.DATABASE_URL);
+  const userAuth = new UserAuth(env.DATABASE_URL, env.JWT_SECRET);
   const token = userAuth.extractToken(request);
 
   if (!token) {
@@ -703,9 +723,11 @@ async function handleUserAPI(
 
     // POST /api/user/quizzes - Create quiz
     if (url.pathname === '/api/user/quizzes' && request.method === 'POST') {
-      const body = (await request.json()) as any;
-      body.created_by = payload.userId;
-      const id = await adminAPI.createQuizTemplate(body);
+      const body = (await request.json()) as Omit<
+        QuizTemplate,
+        'id' | 'created_at' | 'updated_at' | 'times_played' | 'created_by'
+      >;
+      const id = await adminAPI.createQuizTemplate(body, payload.userId);
       return new Response(JSON.stringify({ id }), {
         status: 201,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -718,7 +740,7 @@ async function handleUserAPI(
       pathParts[4] &&
       request.method === 'PUT'
     ) {
-      const body = (await request.json()) as any;
+      const body = (await request.json()) as Partial<QuizTemplate>;
       await adminAPI.updateQuizTemplate(pathParts[4], body);
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -757,7 +779,7 @@ async function handleUserAPI(
       pathParts[5] === 'questions' &&
       request.method === 'POST'
     ) {
-      const body = (await request.json()) as any;
+      const body = (await request.json()) as Omit<QuestionBankItem, 'id'>;
       body.quiz_template_id = pathParts[4];
       const id = await adminAPI.addQuestion(body);
       return new Response(JSON.stringify({ id }), {
@@ -772,7 +794,7 @@ async function handleUserAPI(
       pathParts[4] &&
       request.method === 'PUT'
     ) {
-      const body = (await request.json()) as any;
+      const body = (await request.json()) as Partial<QuestionBankItem>;
       await adminAPI.updateQuestion(pathParts[4], body);
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -838,7 +860,7 @@ async function handleAdminAPI(
   env: Env
 ): Promise<Response> {
   // Verify authentication
-  const userAuth = new UserAuth(env.DATABASE_URL);
+  const userAuth = new UserAuth(env.DATABASE_URL, env.JWT_SECRET);
   const token = userAuth.extractToken(request);
 
   if (!token) {
@@ -905,7 +927,10 @@ async function handleAdminAPI(
 
     // POST /api/admin/quizzes - Create quiz template
     if (url.pathname === '/api/admin/quizzes' && request.method === 'POST') {
-      const body = (await request.json()) as any;
+      const body = (await request.json()) as Omit<
+        QuizTemplate,
+        'id' | 'created_at' | 'updated_at' | 'times_played' | 'created_by'
+      >;
       const id = await adminAPI.createQuizTemplate(body);
       return new Response(JSON.stringify({ id }), {
         status: 201,
@@ -919,7 +944,7 @@ async function handleAdminAPI(
       pathParts[4] &&
       request.method === 'PUT'
     ) {
-      const body = (await request.json()) as any;
+      const body = (await request.json()) as Partial<QuizTemplate>;
       await adminAPI.updateQuizTemplate(pathParts[4], body);
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -958,7 +983,7 @@ async function handleAdminAPI(
       pathParts[5] === 'questions' &&
       request.method === 'POST'
     ) {
-      const body = (await request.json()) as any;
+      const body = (await request.json()) as Omit<QuestionBankItem, 'id'>;
       body.quiz_template_id = pathParts[4];
       const id = await adminAPI.addQuestion(body);
       return new Response(JSON.stringify({ id }), {
@@ -973,7 +998,7 @@ async function handleAdminAPI(
       pathParts[4] &&
       request.method === 'PUT'
     ) {
-      const body = (await request.json()) as any;
+      const body = (await request.json()) as Partial<QuestionBankItem>;
       await adminAPI.updateQuestion(pathParts[4], body);
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -1148,41 +1173,13 @@ async function handleAdminAPI(
   }
 }
 
-function generateRoomCode(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  let code = '';
-  for (let i = 0; i < 6; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return code;
-}
-
-async function generateUniqueRoomCode(db: Database): Promise<string> {
-  let attempts = 0;
-  const maxAttempts = 10;
-
-  while (attempts < maxAttempts) {
-    const roomCode = generateRoomCode();
-    const existingGame = await db.getGameByRoomCode(roomCode);
-
-    if (!existingGame) {
-      return roomCode;
-    }
-
-    attempts++;
-  }
-
-  // If we can't find a unique code after max attempts, add timestamp
-  return generateRoomCode() + Date.now().toString().slice(-2);
-}
-
 // Social API handler
 async function handleSocialAPI(
   request: Request,
   url: URL,
   env: Env
 ): Promise<Response> {
-  const userAuth = new UserAuth(env.DATABASE_URL);
+  const userAuth = new UserAuth(env.DATABASE_URL, env.JWT_SECRET);
   const token = userAuth.extractToken(request);
 
   if (!token) {
@@ -1212,7 +1209,7 @@ async function handleSocialAPI(
                u.username, u.display_name, u.avatar_url, u.is_online, u.last_active
         FROM friends f
         JOIN users u ON f.friend_id = u.id
-        WHERE f.user_id = ${payload.userId} AND f.status = 'accepted'
+        WHERE f.user_id = ${payload.id} AND f.status = 'accepted'
         ORDER BY u.is_online DESC, u.last_active DESC
       `;
 
@@ -1231,7 +1228,7 @@ async function handleSocialAPI(
                u.username, u.display_name, u.avatar_url
         FROM friend_requests fr
         JOIN users u ON fr.from_user_id = u.id
-        WHERE fr.to_user_id = ${payload.userId} AND fr.status = 'pending'
+        WHERE fr.to_user_id = ${payload.id} AND fr.status = 'pending'
         ORDER BY fr.created_at DESC
       `;
 
@@ -1265,8 +1262,8 @@ async function handleSocialAPI(
       // Check if already friends or request exists
       const existing = await db.sql`
         SELECT id FROM friends
-        WHERE (user_id = ${payload.userId} AND friend_id = ${body.toUserId})
-           OR (user_id = ${body.toUserId} AND friend_id = ${payload.userId})
+        WHERE (user_id = ${payload.id} AND friend_id = ${body.toUserId})
+           OR (user_id = ${body.toUserId} AND friend_id = ${payload.id})
       `;
 
       if (existing.length > 0) {
@@ -1282,7 +1279,7 @@ async function handleSocialAPI(
       // Create friend request
       const requestId = await db.sql`
         INSERT INTO friend_requests (from_user_id, to_user_id, message)
-        VALUES (${payload.userId}, ${body.toUserId}, ${body.message || null})
+        VALUES (${payload.id}, ${body.toUserId}, ${body.message || null})
         RETURNING id
       `;
 
@@ -1313,7 +1310,7 @@ async function handleSocialAPI(
       // Get the request
       const friendRequest = await db.sql`
         SELECT * FROM friend_requests
-        WHERE id = ${requestId} AND to_user_id = ${payload.userId} AND status = 'pending'
+        WHERE id = ${requestId} AND to_user_id = ${payload.id} AND status = 'pending'
       `;
 
       if (friendRequest.length === 0) {
@@ -1372,7 +1369,7 @@ async function handleSocialAPI(
       await db.sql`
         UPDATE friend_requests
         SET status = 'declined', responded_at = NOW()
-        WHERE id = ${requestId} AND to_user_id = ${payload.userId}
+        WHERE id = ${requestId} AND to_user_id = ${payload.id}
       `;
 
       return new Response(JSON.stringify({ success: true }), {
@@ -1391,15 +1388,15 @@ async function handleSocialAPI(
       // Remove friend relationships
       await db.sql`
         DELETE FROM friends
-        WHERE (user_id = ${payload.userId} AND friend_id = ${friendId})
-           OR (user_id = ${friendId} AND friend_id = ${payload.userId})
+        WHERE (user_id = ${payload.id} AND friend_id = ${friendId})
+           OR (user_id = ${friendId} AND friend_id = ${payload.id})
       `;
 
       // Update friend counts
       await db.sql`
         UPDATE user_social_stats
         SET friends_count = GREATEST(friends_count - 1, 0)
-        WHERE user_id IN (${payload.userId}, ${friendId})
+        WHERE user_id IN (${payload.id}, ${friendId})
       `;
 
       return new Response(JSON.stringify({ success: true }), {
@@ -1413,7 +1410,7 @@ async function handleSocialAPI(
       const limit = parseInt(url.searchParams.get('limit') || '20');
 
       const feed = await db.sql`
-        SELECT sa.id, sa.activity_type, sa.activity_data, sa.created_at,
+        SELECT sa.id, sa.user_id, sa.activity_type, sa.activity_data, sa.created_at,
                u.username, u.display_name, u.avatar_url
         FROM social_activities sa
         JOIN users u ON sa.user_id = u.id
@@ -1434,13 +1431,13 @@ async function handleSocialAPI(
     ) {
       const body = (await request.json()) as {
         activityType: string;
-        activityData: any;
+        activityData: unknown;
         isPublic?: boolean;
       };
 
       const activityId = await db.sql`
         SELECT add_social_activity(
-          ${payload.userId},
+          ${payload.id},
           ${body.activityType},
           ${JSON.stringify(body.activityData)}::jsonb,
           ${body.isPublic ?? true}
@@ -1467,7 +1464,7 @@ async function handleSocialAPI(
     ) {
       const notifications = await db.sql`
         SELECT * FROM notifications
-        WHERE user_id = ${payload.userId}
+        WHERE user_id = ${payload.id}
         ORDER BY created_at DESC
         LIMIT 50
       `;
@@ -1484,7 +1481,7 @@ async function handleSocialAPI(
       await db.sql`
         UPDATE notifications
         SET read = true
-        WHERE id = ${notificationId} AND user_id = ${payload.userId}
+        WHERE id = ${notificationId} AND user_id = ${payload.id}
       `;
 
       return new Response(JSON.stringify({ success: true }), {
@@ -1500,7 +1497,7 @@ async function handleSocialAPI(
       await db.sql`
         UPDATE notifications
         SET read = true
-        WHERE user_id = ${payload.userId} AND read = false
+        WHERE user_id = ${payload.id} AND read = false
       `;
 
       return new Response(JSON.stringify({ success: true }), {
@@ -1546,19 +1543,19 @@ async function handleSocialAPI(
     if (url.pathname === '/api/social/stats' && request.method === 'GET') {
       const stats = await db.sql`
         SELECT * FROM user_social_stats
-        WHERE user_id = ${payload.userId}
+        WHERE user_id = ${payload.id}
       `;
 
       if (stats.length === 0) {
         // Create default stats
         await db.sql`
           INSERT INTO user_social_stats (user_id)
-          VALUES (${payload.userId})
+          VALUES (${payload.id})
         `;
 
         const newStats = await db.sql`
           SELECT * FROM user_social_stats
-          WHERE user_id = ${payload.userId}
+          WHERE user_id = ${payload.id}
         `;
 
         return new Response(JSON.stringify(newStats[0]), {
@@ -1583,7 +1580,7 @@ async function handleSocialAPI(
 
       await db.sql`
         SELECT update_social_stats(
-          ${payload.userId},
+          ${payload.id},
           ${body.totalQuizzesPlayed || 0},
           ${body.totalScore || 0},
           ${body.achievementsUnlocked || 0},

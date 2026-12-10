@@ -1,16 +1,13 @@
 import React, {
-  createContext,
-  useContext,
   useEffect,
+  useRef,
   useState,
   useCallback,
   type ReactNode,
 } from 'react';
+import { SocialContext, type SocialContextType } from './social';
 import {
   createSocialService,
-  getActivityIcon,
-  getActivityColor,
-  getNotificationIcon,
   type SocialService,
   type Friend,
   type FriendRequest,
@@ -21,66 +18,6 @@ import {
   type SocialStats,
 } from '../services/databaseSocialService';
 import { userAuthService } from '../services/userAuth';
-
-interface SocialContextType {
-  // Friends
-  friends: Friend[];
-  friendRequests: FriendRequest[];
-  loading: boolean;
-  error: string | null;
-
-  // Leaderboards
-  leaderboard: LeaderboardEntry[];
-  userRank: number;
-
-  // Social feed
-  socialFeed: SocialActivity[];
-
-  // Notifications
-  notifications: SocialNotification[];
-  unreadNotifications: number;
-
-  // Challenges
-  quizChallenges: QuizChallenge[];
-
-  // User stats
-  socialStats: SocialStats | null;
-
-  // Actions
-  refreshFriends: () => Promise<void>;
-  sendFriendRequest: (toUserId: string, message?: string) => Promise<void>;
-  acceptFriendRequest: (requestId: string) => Promise<void>;
-  declineFriendRequest: (requestId: string) => Promise<void>;
-  removeFriend: (friendId: string) => Promise<void>;
-
-  refreshLeaderboard: (
-    timeFrame?: 'daily' | 'weekly' | 'monthly' | 'all-time'
-  ) => Promise<void>;
-
-  refreshSocialFeed: () => Promise<void>;
-  addSocialActivity: (
-    activity: Omit<SocialActivity, 'id' | 'createdAt'>
-  ) => Promise<void>;
-
-  refreshNotifications: () => Promise<void>;
-  markNotificationAsRead: (notificationId: string) => Promise<void>;
-  markAllNotificationsAsRead: () => Promise<void>;
-
-  createQuizChallenge: (
-    toUserId: string,
-    quizId: string,
-    quizTitle: string,
-    message?: string
-  ) => Promise<void>;
-  refreshQuizChallenges: () => Promise<void>;
-  acceptQuizChallenge: (challengeId: string) => Promise<void>;
-  declineQuizChallenge: (challengeId: string) => Promise<void>;
-
-  refreshSocialStats: () => Promise<void>;
-  updateSocialStats: (stats: Partial<SocialStats>) => Promise<void>;
-}
-
-const SocialContext = createContext<SocialContextType | undefined>(undefined);
 
 interface SocialProviderProps {
   children: ReactNode;
@@ -99,16 +36,41 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const currentUserId = userAuthService.getCurrentUser()?.id;
+  const authToken = userAuthService.getToken();
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const currentUserIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    currentUserIdRef.current = currentUserId;
+  }, [currentUserId]);
+
+  useEffect(() => {
+    let active = true;
+    userAuthService.getCurrentUser().then(user => {
+      if (active) setCurrentUserId(user?.id ?? null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [authToken]);
 
   // Calculate unread notifications
   const unreadNotifications = notifications.filter(n => !n.read).length;
 
   // Load initial data
   useEffect(() => {
-    if (currentUserId) {
-      loadInitialData();
+    if (!currentUserId) {
+      setFriends([]);
+      setFriendRequests([]);
+      setLeaderboard([]);
+      setUserRank(0);
+      setSocialFeed([]);
+      setNotifications([]);
+      setQuizChallenges([]);
+      setSocialStats(null);
+      return;
     }
+    loadInitialData();
   }, [currentUserId]);
 
   const loadInitialData = useCallback(async () => {
@@ -139,10 +101,12 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     if (!currentUserId) return;
 
     try {
+      const userId = currentUserId;
       const [friendsData, requestsData] = await Promise.all([
-        socialService.getFriends(currentUserId),
-        socialService.getFriendRequests(currentUserId),
+        socialService.getFriends(userId),
+        socialService.getFriendRequests(userId),
       ]);
+      if (currentUserIdRef.current !== userId) return;
       setFriends(friendsData);
       setFriendRequests(requestsData);
     } catch (err) {
@@ -214,10 +178,12 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
       if (!currentUserId) return;
 
       try {
+        const userId = currentUserId;
         const [leaderboardData, rank] = await Promise.all([
           socialService.getLeaderboard(timeFrame),
-          socialService.getUserRank(currentUserId, timeFrame),
+          socialService.getUserRank(userId, timeFrame),
         ]);
+        if (currentUserIdRef.current !== userId) return;
         setLeaderboard(leaderboardData);
         setUserRank(rank);
       } catch (err) {
@@ -232,7 +198,9 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     if (!currentUserId) return;
 
     try {
-      const feedData = await socialService.getSocialFeed(currentUserId, 20);
+      const userId = currentUserId;
+      const feedData = await socialService.getSocialFeed(userId, 20);
+      if (currentUserIdRef.current !== userId) return;
       setSocialFeed(feedData);
     } catch (err) {
       console.error('Failed to refresh social feed:', err);
@@ -256,9 +224,9 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     if (!currentUserId) return;
 
     try {
-      const notificationsData = await socialService.getNotifications(
-        currentUserId
-      );
+      const userId = currentUserId;
+      const notificationsData = await socialService.getNotifications(userId);
+      if (currentUserIdRef.current !== userId) return;
       setNotifications(notificationsData);
     } catch (err) {
       console.error('Failed to refresh notifications:', err);
@@ -321,9 +289,9 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     if (!currentUserId) return;
 
     try {
-      const challengesData = await socialService.getQuizChallenges(
-        currentUserId
-      );
+      const userId = currentUserId;
+      const challengesData = await socialService.getQuizChallenges(userId);
+      if (currentUserIdRef.current !== userId) return;
       setQuizChallenges(challengesData);
     } catch (err) {
       console.error('Failed to refresh quiz challenges:', err);
@@ -361,7 +329,9 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     if (!currentUserId) return;
 
     try {
-      const statsData = await socialService.getSocialStats(currentUserId);
+      const userId = currentUserId;
+      const statsData = await socialService.getSocialStats(userId);
+      if (currentUserIdRef.current !== userId) return;
       setSocialStats(statsData);
     } catch (err) {
       console.error('Failed to refresh social stats:', err);
@@ -426,13 +396,3 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     <SocialContext.Provider value={value}>{children}</SocialContext.Provider>
   );
 };
-
-export const useSocial = (): SocialContextType => {
-  const context = useContext(SocialContext);
-  if (context === undefined) {
-    throw new Error('useSocial must be used within a SocialProvider');
-  }
-  return context;
-};
-
-export default SocialContext;
