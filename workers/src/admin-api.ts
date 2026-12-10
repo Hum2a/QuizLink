@@ -108,12 +108,13 @@ export class AdminAPI {
   async createQuizTemplate(
     template: Omit<
       QuizTemplate,
-      'id' | 'created_at' | 'updated_at' | 'times_played'
-    >
+      'id' | 'created_at' | 'updated_at' | 'times_played' | 'created_by'
+    >,
+    createdBy: string | null = null
   ): Promise<string> {
     const result = await this.sql`
       INSERT INTO quiz_templates (title, description, category, difficulty, is_public, created_by)
-      VALUES (${template.title}, ${template.description}, ${template.category}, ${template.difficulty}, ${template.is_public}, ${template.created_by ?? null})
+      VALUES (${template.title}, ${template.description}, ${template.category}, ${template.difficulty}, ${template.is_public}, ${createdBy})
       RETURNING id
     `;
     return result[0].id;

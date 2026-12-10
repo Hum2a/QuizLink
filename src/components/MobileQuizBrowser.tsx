@@ -213,7 +213,7 @@ const MobileQuizBrowser: React.FC<MobileQuizBrowserProps> = ({
                 <FaEye /> Preview
               </button>
               <Link
-                to={`/play/${quiz.id}`}
+                to={`/create-game?quiz=${quiz.id}`}
                 className="play-btn"
               >
                 <FaPlay /> Play

@@ -13,11 +13,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function readJoinPayload(
   value: unknown
-): { name: string; isAdmin: boolean; roomCode: string } | null {
+): { name: string; roomCode: string } | null {
   if (!isRecord(value)) return null;
   if (
     typeof value.name !== 'string' ||
-    typeof value.isAdmin !== 'boolean' ||
     typeof value.roomCode !== 'string' ||
     value.name.trim() === ''
   ) {
@@ -25,7 +24,6 @@ function readJoinPayload(
   }
   return {
     name: value.name,
-    isAdmin: value.isAdmin,
     roomCode: value.roomCode,
   };
 }
@@ -291,10 +289,11 @@ export class GameRoom extends DurableObject<Env> {
 
   async handleJoinGame(
     webSocket: WebSocket,
-    payload: { name: string; isAdmin: boolean; roomCode: string }
+    payload: { name: string; roomCode: string }
   ) {
     console.log('handleJoinGame called with payload:', payload);
-    const { name, isAdmin, roomCode } = payload;
+    const { name, roomCode } = payload;
+    const isAdmin = !this.gameState;
 
     // Initialize game if it doesn't exist
     if (!this.gameState) {
@@ -576,10 +575,15 @@ export class GameRoom extends DurableObject<Env> {
   ) {
     console.log('Handling update-player-icon:', payload);
 
-    if (!this.gameState) {
+    const sessionPlayerId = this.sessions.get(webSocket);
+    if (!this.gameState || sessionPlayerId !== payload.playerId) {
       this.send(webSocket, {
         type: 'error',
-        payload: { message: 'Game not initialized' },
+        payload: {
+          message: this.gameState
+            ? 'You can only update your own icon'
+            : 'Game not initialized',
+        },
       });
       return;
     }

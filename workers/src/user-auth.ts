@@ -15,7 +15,10 @@ export class UserAuth {
   private sql: NeonQueryFunction<false, false>;
   private jwtSecret: string;
 
-  constructor(databaseUrl: string, jwtSecret: string = 'user-jwt-secret-key') {
+  constructor(databaseUrl: string, jwtSecret: string) {
+    if (!jwtSecret) {
+      throw new Error('JWT_SECRET is required');
+    }
     this.sql = neon(databaseUrl);
     this.jwtSecret = jwtSecret;
   }

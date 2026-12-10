@@ -256,7 +256,7 @@ export class DatabaseSocialService implements SocialService {
     >('/api/social/friends');
     return friends.map(friend => ({
       id: friend.id,
-      userId: friend.userId ?? '',
+      userId: friend.userId || userId,
       friendId: friend.friendId ?? friend.friend_id ?? '',
       status: friend.status,
       createdAt: new Date(friend.createdAt ?? friend.created_at ?? Date.now()),

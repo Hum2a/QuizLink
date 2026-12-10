@@ -385,7 +385,7 @@ async function handleUserAuthAPI(
   env: Env
 ): Promise<Response> {
   try {
-    const userAuth = new UserAuth(env.DATABASE_URL);
+    const userAuth = new UserAuth(env.DATABASE_URL, env.JWT_SECRET);
     // POST /api/auth/user/register
     if (
       url.pathname === '/api/auth/user/register' &&
@@ -644,7 +644,7 @@ async function handleUserAPI(
   env: Env
 ): Promise<Response> {
   // Verify user authentication
-  const userAuth = new UserAuth(env.DATABASE_URL);
+  const userAuth = new UserAuth(env.DATABASE_URL, env.JWT_SECRET);
   const token = userAuth.extractToken(request);
 
   if (!token) {
@@ -709,10 +709,9 @@ async function handleUserAPI(
     if (url.pathname === '/api/user/quizzes' && request.method === 'POST') {
       const body = (await request.json()) as Omit<
         QuizTemplate,
-        'id' | 'created_at' | 'updated_at' | 'times_played'
+        'id' | 'created_at' | 'updated_at' | 'times_played' | 'created_by'
       >;
-      body.created_by = payload.userId;
-      const id = await adminAPI.createQuizTemplate(body);
+      const id = await adminAPI.createQuizTemplate(body, payload.userId);
       return new Response(JSON.stringify({ id }), {
         status: 201,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -845,7 +844,7 @@ async function handleAdminAPI(
   env: Env
 ): Promise<Response> {
   // Verify authentication
-  const userAuth = new UserAuth(env.DATABASE_URL);
+  const userAuth = new UserAuth(env.DATABASE_URL, env.JWT_SECRET);
   const token = userAuth.extractToken(request);
 
   if (!token) {
@@ -914,7 +913,7 @@ async function handleAdminAPI(
     if (url.pathname === '/api/admin/quizzes' && request.method === 'POST') {
       const body = (await request.json()) as Omit<
         QuizTemplate,
-        'id' | 'created_at' | 'updated_at' | 'times_played'
+        'id' | 'created_at' | 'updated_at' | 'times_played' | 'created_by'
       >;
       const id = await adminAPI.createQuizTemplate(body);
       return new Response(JSON.stringify({ id }), {
@@ -1164,7 +1163,7 @@ async function handleSocialAPI(
   url: URL,
   env: Env
 ): Promise<Response> {
-  const userAuth = new UserAuth(env.DATABASE_URL);
+  const userAuth = new UserAuth(env.DATABASE_URL, env.JWT_SECRET);
   const token = userAuth.extractToken(request);
 
   if (!token) {
@@ -1395,7 +1394,7 @@ async function handleSocialAPI(
       const limit = parseInt(url.searchParams.get('limit') || '20');
 
       const feed = await db.sql`
-        SELECT sa.id, sa.activity_type, sa.activity_data, sa.created_at,
+        SELECT sa.id, sa.user_id, sa.activity_type, sa.activity_data, sa.created_at,
                u.username, u.display_name, u.avatar_url
         FROM social_activities sa
         JOIN users u ON sa.user_id = u.id

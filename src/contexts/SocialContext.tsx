@@ -1,5 +1,6 @@
 import React, {
   useEffect,
+  useRef,
   useState,
   useCallback,
   type ReactNode,
@@ -35,13 +36,20 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const storedUserId = userAuthService.getUser()?.id ?? null;
-  const [currentUserId, setCurrentUserId] = useState<string | null>(
-    storedUserId
-  );
-  if (currentUserId !== storedUserId) {
-    setCurrentUserId(storedUserId);
-  }
+  const authToken = userAuthService.getToken();
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const currentUserIdRef = useRef<string | null>(null);
+  currentUserIdRef.current = currentUserId;
+
+  useEffect(() => {
+    let active = true;
+    userAuthService.getCurrentUser().then(user => {
+      if (active) setCurrentUserId(user?.id ?? null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [authToken]);
 
   // Calculate unread notifications
   const unreadNotifications = notifications.filter(n => !n.read).length;
@@ -90,10 +98,12 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     if (!currentUserId) return;
 
     try {
+      const userId = currentUserId;
       const [friendsData, requestsData] = await Promise.all([
-        socialService.getFriends(currentUserId),
-        socialService.getFriendRequests(currentUserId),
+        socialService.getFriends(userId),
+        socialService.getFriendRequests(userId),
       ]);
+      if (currentUserIdRef.current !== userId) return;
       setFriends(friendsData);
       setFriendRequests(requestsData);
     } catch (err) {
@@ -165,10 +175,12 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
       if (!currentUserId) return;
 
       try {
+        const userId = currentUserId;
         const [leaderboardData, rank] = await Promise.all([
           socialService.getLeaderboard(timeFrame),
-          socialService.getUserRank(currentUserId, timeFrame),
+          socialService.getUserRank(userId, timeFrame),
         ]);
+        if (currentUserIdRef.current !== userId) return;
         setLeaderboard(leaderboardData);
         setUserRank(rank);
       } catch (err) {
@@ -183,7 +195,9 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     if (!currentUserId) return;
 
     try {
-      const feedData = await socialService.getSocialFeed(currentUserId, 20);
+      const userId = currentUserId;
+      const feedData = await socialService.getSocialFeed(userId, 20);
+      if (currentUserIdRef.current !== userId) return;
       setSocialFeed(feedData);
     } catch (err) {
       console.error('Failed to refresh social feed:', err);
@@ -207,9 +221,9 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     if (!currentUserId) return;
 
     try {
-      const notificationsData = await socialService.getNotifications(
-        currentUserId
-      );
+      const userId = currentUserId;
+      const notificationsData = await socialService.getNotifications(userId);
+      if (currentUserIdRef.current !== userId) return;
       setNotifications(notificationsData);
     } catch (err) {
       console.error('Failed to refresh notifications:', err);
@@ -272,9 +286,9 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     if (!currentUserId) return;
 
     try {
-      const challengesData = await socialService.getQuizChallenges(
-        currentUserId
-      );
+      const userId = currentUserId;
+      const challengesData = await socialService.getQuizChallenges(userId);
+      if (currentUserIdRef.current !== userId) return;
       setQuizChallenges(challengesData);
     } catch (err) {
       console.error('Failed to refresh quiz challenges:', err);
@@ -312,7 +326,9 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     if (!currentUserId) return;
 
     try {
-      const statsData = await socialService.getSocialStats(currentUserId);
+      const userId = currentUserId;
+      const statsData = await socialService.getSocialStats(userId);
+      if (currentUserIdRef.current !== userId) return;
       setSocialStats(statsData);
     } catch (err) {
       console.error('Failed to refresh social stats:', err);

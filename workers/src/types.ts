@@ -59,4 +59,5 @@ export interface Env {
   GAME_ROOM: DurableObjectNamespace;
   HYPERDRIVE: Hyperdrive;
   DATABASE_URL: string;
+  JWT_SECRET: string;
 }
