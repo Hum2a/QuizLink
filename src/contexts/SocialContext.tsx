@@ -39,7 +39,10 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
   const authToken = userAuthService.getToken();
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const currentUserIdRef = useRef<string | null>(null);
-  currentUserIdRef.current = currentUserId;
+
+  useEffect(() => {
+    currentUserIdRef.current = currentUserId;
+  }, [currentUserId]);
 
   useEffect(() => {
     let active = true;

@@ -198,7 +198,7 @@ export class GameRoom extends DurableObject<Env> {
     console.log('Close reason:', reason);
     console.log('Was clean:', wasClean);
 
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (playerId && this.gameState) {
       console.log('Removing player:', playerId);
       // Remove player
@@ -293,7 +293,9 @@ export class GameRoom extends DurableObject<Env> {
   ) {
     console.log('handleJoinGame called with payload:', payload);
     const { name, roomCode } = payload;
-    const isAdmin = !this.gameState;
+    const hasAdmin =
+      this.gameState?.players.some(player => player.isAdmin) ?? false;
+    const isAdmin = !hasAdmin;
 
     // Initialize game if it doesn't exist
     if (!this.gameState) {
@@ -330,7 +332,7 @@ export class GameRoom extends DurableObject<Env> {
 
     console.log('Adding player to game:', player);
     this.gameState.players.push(player);
-    this.sessions.set(webSocket, playerId);
+    this.bindPlayer(webSocket, playerId);
 
     await this.saveState();
 
@@ -364,7 +366,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   async handleStartQuiz(webSocket: WebSocket) {
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!this.gameState || !playerId) return;
 
     const player = this.gameState.players.find(p => p.id === playerId);
@@ -406,7 +408,7 @@ export class GameRoom extends DurableObject<Env> {
     webSocket: WebSocket,
     payload: { answerIndex: number }
   ) {
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!this.gameState || !playerId) return;
 
     const player = this.gameState.players.find(p => p.id === playerId);
@@ -431,7 +433,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   async handleRevealAnswers(webSocket: WebSocket) {
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!this.gameState || !playerId) return;
 
     const player = this.gameState.players.find(p => p.id === playerId);
@@ -459,7 +461,7 @@ export class GameRoom extends DurableObject<Env> {
 
   async handleNextQuestion(webSocket: WebSocket) {
     console.log('handleNextQuestion called');
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!this.gameState || !playerId) {
       console.log('No game state or player ID');
       return;
@@ -513,7 +515,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   async handleResetGame(webSocket: WebSocket) {
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!this.gameState || !playerId) return;
 
     const player = this.gameState.players.find(p => p.id === playerId);
@@ -575,7 +577,7 @@ export class GameRoom extends DurableObject<Env> {
   ) {
     console.log('Handling update-player-icon:', payload);
 
-    const sessionPlayerId = this.sessions.get(webSocket);
+    const sessionPlayerId = this.playerIdFor(webSocket);
     if (!this.gameState || sessionPlayerId !== payload.playerId) {
       this.send(webSocket, {
         type: 'error',
@@ -631,7 +633,7 @@ export class GameRoom extends DurableObject<Env> {
     }
 
     // Get the player ID from the sessions Map
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!playerId) {
       this.send(webSocket, {
         type: 'error',
@@ -689,10 +691,29 @@ export class GameRoom extends DurableObject<Env> {
     });
   }
 
+  private bindPlayer(webSocket: WebSocket, playerId: string) {
+    this.sessions.set(webSocket, playerId);
+    webSocket.serializeAttachment({ playerId });
+  }
+
+  private playerIdFor(webSocket: WebSocket): string | null {
+    const cached = this.sessions.get(webSocket);
+    if (cached) return cached;
+
+    const attached = webSocket.deserializeAttachment() as {
+      playerId?: unknown;
+    } | null;
+    if (attached && typeof attached.playerId === 'string') {
+      this.sessions.set(webSocket, attached.playerId);
+      return attached.playerId;
+    }
+    return null;
+  }
+
   getSocketId(webSocket: WebSocket): string | null {
     // Since we're using WebSocket objects as keys in the sessions Map,
     // we need to find the player ID associated with this WebSocket
-    return this.sessions.get(webSocket) || null;
+    return this.playerIdFor(webSocket) || null;
   }
 
   async handleLeaveGame(webSocket: WebSocket) {
@@ -707,7 +728,7 @@ export class GameRoom extends DurableObject<Env> {
     }
 
     // Get the player leaving
-    const playerId = this.sessions.get(webSocket);
+    const playerId = this.playerIdFor(webSocket);
     if (!playerId) {
       this.send(webSocket, {
         type: 'error',

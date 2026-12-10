@@ -208,6 +208,23 @@ export default {
       return handleAuthAPI(request, url, env);
     }
 
+    if (
+      !env.JWT_SECRET &&
+      (url.pathname.startsWith('/api/auth/user/') ||
+        url.pathname.startsWith('/api/user/') ||
+        url.pathname.startsWith('/api/social/') ||
+        (url.pathname.startsWith('/api/admin/') &&
+          !url.pathname.startsWith('/api/auth/admin/')))
+    ) {
+      return new Response(
+        JSON.stringify({ error: 'Server auth is not configured' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     // User auth endpoints (public)
     if (url.pathname.startsWith('/api/auth/user/')) {
       return handleUserAuthAPI(request, url, env);
