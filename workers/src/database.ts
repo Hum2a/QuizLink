@@ -3,7 +3,7 @@ import type { Question } from './types';
 
 export class Database {
   // Public so route handlers can run queries without duplicating the client.
-  sql: NeonQueryFunction<false, false>;
+  readonly sql: NeonQueryFunction<false, false>;
 
   constructor(databaseUrl: string) {
     this.sql = neon(databaseUrl);

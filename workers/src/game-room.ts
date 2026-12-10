@@ -7,6 +7,52 @@ import type {
   Env,
 } from './types';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function readJoinPayload(
+  value: unknown
+): { name: string; isAdmin: boolean; roomCode: string } | null {
+  if (!isRecord(value)) return null;
+  if (
+    typeof value.name !== 'string' ||
+    typeof value.isAdmin !== 'boolean' ||
+    typeof value.roomCode !== 'string' ||
+    value.name.trim() === ''
+  ) {
+    return null;
+  }
+  return {
+    name: value.name,
+    isAdmin: value.isAdmin,
+    roomCode: value.roomCode,
+  };
+}
+
+function readAnswerPayload(value: unknown): { answerIndex: number } | null {
+  if (!isRecord(value) || typeof value.answerIndex !== 'number') return null;
+  if (!Number.isInteger(value.answerIndex) || value.answerIndex < 0) {
+    return null;
+  }
+  return { answerIndex: value.answerIndex };
+}
+
+function readIconPayload(
+  value: unknown
+): { playerId: string; iconName: string } | null {
+  if (!isRecord(value)) return null;
+  if (
+    typeof value.playerId !== 'string' ||
+    typeof value.iconName !== 'string' ||
+    value.playerId === '' ||
+    value.iconName.trim() === ''
+  ) {
+    return null;
+  }
+  return { playerId: value.playerId, iconName: value.iconName };
+}
+
 // Default questions - can be customized per game
 const DEFAULT_QUESTIONS: Question[] = [
   {
@@ -179,26 +225,34 @@ export class GameRoom extends DurableObject<Env> {
   async handleMessage(webSocket: WebSocket, message: WebSocketMessage) {
     console.log('handleMessage called with:', message);
     switch (message.type) {
-      case 'join-game':
+      case 'join-game': {
         console.log('Handling join-game message');
-        await this.handleJoinGame(
-          webSocket,
-          message.payload as {
-            name: string;
-            isAdmin: boolean;
-            roomCode: string;
-          }
-        );
+        const joinPayload = readJoinPayload(message.payload);
+        if (!joinPayload) {
+          this.send(webSocket, {
+            type: 'error',
+            payload: { message: 'Invalid join payload' },
+          });
+          break;
+        }
+        await this.handleJoinGame(webSocket, joinPayload);
         break;
+      }
       case 'start-quiz':
         await this.handleStartQuiz(webSocket);
         break;
-      case 'submit-answer':
-        await this.handleSubmitAnswer(
-          webSocket,
-          message.payload as { answerIndex: number }
-        );
+      case 'submit-answer': {
+        const answerPayload = readAnswerPayload(message.payload);
+        if (!answerPayload) {
+          this.send(webSocket, {
+            type: 'error',
+            payload: { message: 'Invalid answer payload' },
+          });
+          break;
+        }
+        await this.handleSubmitAnswer(webSocket, answerPayload);
         break;
+      }
       case 'reveal-answers':
         await this.handleRevealAnswers(webSocket);
         break;
@@ -209,12 +263,18 @@ export class GameRoom extends DurableObject<Env> {
       case 'reset-game':
         await this.handleResetGame(webSocket);
         break;
-      case 'update-player-icon':
-        await this.handleUpdatePlayerIcon(
-          webSocket,
-          message.payload as { playerId: string; iconName: string }
-        );
+      case 'update-player-icon': {
+        const iconPayload = readIconPayload(message.payload);
+        if (!iconPayload) {
+          this.send(webSocket, {
+            type: 'error',
+            payload: { message: 'Invalid icon payload' },
+          });
+          break;
+        }
+        await this.handleUpdatePlayerIcon(webSocket, iconPayload);
         break;
+      }
       case 'close-game':
         await this.handleCloseGame(webSocket);
         break;
@@ -490,6 +550,7 @@ export class GameRoom extends DurableObject<Env> {
         score: p.score,
         isAdmin: p.isAdmin,
         hasAnswered: p.hasAnswered,
+        iconName: p.iconName,
       })),
       currentQuestion: this.gameState.currentQuestion,
       isQuizActive: this.gameState.isQuizActive,

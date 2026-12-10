@@ -200,7 +200,7 @@ const MobileQuizBrowser: React.FC<MobileQuizBrowserProps> = ({
                 )}
                 <div className="stat">
                   <FaStar />
-                  <span>{quiz.play_count || 0} plays</span>
+                  <span>{quiz.times_played || 0} plays</span>
                 </div>
               </div>
             </div>
@@ -259,7 +259,7 @@ const MobileQuizBrowser: React.FC<MobileQuizBrowserProps> = ({
           onPlay={() => {
             const quizId = previewQuiz.id;
             setPreviewQuiz(null);
-            navigate(`/play/${quizId}`);
+            navigate(`/create-game?quiz=${quizId}`);
           }}
         />
       )}

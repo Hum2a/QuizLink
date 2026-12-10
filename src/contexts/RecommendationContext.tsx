@@ -18,6 +18,8 @@ import {
   type RecommendationContextType,
 } from './recommendation';
 
+const EMPTY_QUIZZES: RecommendableQuiz[] = [];
+
 interface RecommendationProviderProps {
   children: ReactNode;
   quizzes?: RecommendableQuiz[];
@@ -25,7 +27,7 @@ interface RecommendationProviderProps {
 
 export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
   children,
-  quizzes = [],
+  quizzes = EMPTY_QUIZZES,
 }) => {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [userPreferences, setUserPreferences] = useState<UserPreference | null>(
@@ -72,15 +74,15 @@ export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
     }
   }, [engine]);
 
-  const refreshRecommendations = useCallback(async () => {
+  const refreshRecommendations = useCallback(async (knownUserId?: string) => {
     if (!engine) return;
 
     try {
       setLoading(true);
       setError(null);
 
-      const user = await userAuthService.getCurrentUser();
-      const userId = user?.id;
+      const userId =
+        knownUserId ?? (await userAuthService.getCurrentUser())?.id;
       if (!userId) return;
 
       const recs = await engine.getRecommendations(userId, 10);
@@ -105,7 +107,7 @@ export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
         await engine.updateUserPreferences(userId, playHistory);
 
         // Refresh recommendations after updating preferences
-        await refreshRecommendations();
+        await refreshRecommendations(userId);
 
         // Reload user preferences
         const preferences = await engine.getUserPreferences(userId);

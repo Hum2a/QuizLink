@@ -6,7 +6,6 @@ export interface Quiz {
   difficulty: string;
   question_count?: number;
   time_limit?: number;
-  play_count?: number;
   times_played?: number;
 }
 

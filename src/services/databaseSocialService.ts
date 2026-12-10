@@ -241,12 +241,37 @@ export class DatabaseSocialService implements SocialService {
 
   async getFriends(userId: string): Promise<Friend[]> {
     void userId;
-    const friends = await this.makeRequest<Friend[]>('/api/social/friends');
+    const friends = await this.makeRequest<
+      Array<
+        Friend & {
+          friend_id?: string;
+          created_at?: string;
+          accepted_at?: string;
+          display_name?: string;
+          avatar_url?: string;
+          is_online?: boolean;
+          last_active?: string;
+        }
+      >
+    >('/api/social/friends');
     return friends.map(friend => ({
-      ...friend,
-      createdAt: new Date(friend.createdAt),
-      acceptedAt: friend.acceptedAt ? new Date(friend.acceptedAt) : undefined,
-      lastActive: friend.lastActive ? new Date(friend.lastActive) : undefined,
+      id: friend.id,
+      userId: friend.userId ?? '',
+      friendId: friend.friendId ?? friend.friend_id ?? '',
+      status: friend.status,
+      createdAt: new Date(friend.createdAt ?? friend.created_at ?? Date.now()),
+      acceptedAt:
+        friend.acceptedAt || friend.accepted_at
+          ? new Date(friend.acceptedAt ?? friend.accepted_at ?? Date.now())
+          : undefined,
+      username: friend.username,
+      displayName: friend.displayName ?? friend.display_name,
+      avatarUrl: friend.avatarUrl ?? friend.avatar_url,
+      isOnline: friend.isOnline ?? friend.is_online,
+      lastActive:
+        friend.lastActive || friend.last_active
+          ? new Date(friend.lastActive ?? friend.last_active ?? Date.now())
+          : undefined,
     }));
   }
 
@@ -324,16 +349,57 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async getSocialFeed(
-    _userId: string,
+    userId: string,
     limit: number = 20
   ): Promise<SocialActivity[]> {
-    const feed = await this.makeRequest<SocialActivity[]>(
-      `/api/social/feed?limit=${limit}`
-    );
-    return feed.map(activity => ({
-      ...activity,
-      createdAt: new Date(activity.createdAt),
-    }));
+    void userId;
+    const feed = await this.makeRequest<
+      Array<{
+        id: string;
+        user_id?: string;
+        userId?: string;
+        username: string;
+        display_name?: string;
+        displayName?: string;
+        avatar_url?: string;
+        avatarUrl?: string;
+        activity_type?: SocialActivityType;
+        type?: SocialActivityType;
+        activity_data?: SocialActivityData | string | null;
+        data?: SocialActivityData;
+        created_at?: string;
+        createdAt?: string;
+        is_public?: boolean;
+        isPublic?: boolean;
+      }>
+    >(`/api/social/feed?limit=${limit}`);
+    return feed.map(activity => {
+      const rawData = activity.data ?? activity.activity_data ?? {};
+      let data: SocialActivityData = {};
+      if (typeof rawData === 'string') {
+        try {
+          data = JSON.parse(rawData) as SocialActivityData;
+        } catch {
+          data = {};
+        }
+      } else if (rawData) {
+        data = rawData;
+      }
+      return {
+        id: activity.id,
+        userId: activity.userId ?? activity.user_id ?? '',
+        username: activity.username,
+        displayName:
+          activity.displayName ?? activity.display_name ?? activity.username,
+        avatarUrl: activity.avatarUrl ?? activity.avatar_url,
+        type: activity.type ?? activity.activity_type ?? 'quiz_completed',
+        data: data ?? {},
+        createdAt: new Date(
+          activity.createdAt ?? activity.created_at ?? Date.now()
+        ),
+        isPublic: activity.isPublic ?? activity.is_public ?? true,
+      };
+    });
   }
 
   async addSocialActivity(

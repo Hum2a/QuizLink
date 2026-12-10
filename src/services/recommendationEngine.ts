@@ -74,7 +74,7 @@ export interface RecommendableQuiz {
   category: string;
   difficulty: 'easy' | 'medium' | 'hard';
   topics?: string[];
-  play_count?: number;
+  times_played?: number;
 }
 
 interface StoredPreference {
@@ -445,7 +445,7 @@ export class QuizRecommendationEngine implements RecommendationEngine {
   ): Promise<Recommendation[]> {
     // Sort by play count and recent activity
     const trendingQuizzes = [...this.allQuizzes]
-      .sort((a, b) => (b.play_count || 0) - (a.play_count || 0))
+      .sort((a, b) => (b.times_played || 0) - (a.times_played || 0))
       .slice(0, limit);
 
     return trendingQuizzes.map(quiz => ({
@@ -460,7 +460,7 @@ export class QuizRecommendationEngine implements RecommendationEngine {
         confidence: 75,
         description: 'Popular among other users',
       },
-      explanation: `Played by ${quiz.play_count || 0} users`,
+      explanation: `Played by ${quiz.times_played || 0} users`,
     }));
   }
 

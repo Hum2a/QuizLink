@@ -19,6 +19,21 @@ export interface UserRole {
   expires_at?: string;
 }
 
+export interface UserWithRoles {
+  id: string;
+  email: string;
+  username: string;
+  display_name: string;
+  created_at: string;
+  roles: Array<{
+    id: string;
+    name: string;
+    display_name: string;
+    assigned_at: string;
+    expires_at: string | null;
+  }>;
+}
+
 export interface Permission {
   id: string;
   name: string;
@@ -227,7 +242,7 @@ export class RolePermissions {
   }
 
   // Get all users with their roles
-  async getUsersWithRoles(): Promise<Record<string, unknown>[]> {
+  async getUsersWithRoles(): Promise<UserWithRoles[]> {
     const result = await this.sql`
       SELECT
         ua.id,
@@ -254,7 +269,7 @@ export class RolePermissions {
       ORDER BY ua.display_name
     `;
 
-    return result;
+    return result as UserWithRoles[];
   }
 
   // Get all roles

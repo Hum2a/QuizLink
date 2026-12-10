@@ -141,22 +141,6 @@ function GameFlow() {
         }, 3000);
       });
 
-      client.on(
-        'player-left',
-        ({
-          message,
-          playerName,
-          gameState,
-        }: {
-          message: string;
-          playerName: string;
-          gameState: GameState;
-        }) => {
-        console.log('Player left:', message);
-        addLogEntry(`${playerName} left the game`);
-        setGameState(gameState);
-      });
-
       // Handle WebSocket close events
       client.on('close', () => {
         console.log('WebSocket connection closed');

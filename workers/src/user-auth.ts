@@ -79,13 +79,50 @@ export class UserAuth {
       const parts = token.split('.');
       if (parts.length !== 3) return null;
 
-      const payload = JSON.parse(atob(parts[1]));
+      const [encodedHeader, encodedPayload, encodedSignature] = parts;
+      const signatureInput = `${encodedHeader}.${encodedPayload}`;
 
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        'raw',
+        encoder.encode(this.jwtSecret),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['verify']
+      );
+
+      const signature = Uint8Array.from(atob(encodedSignature), c =>
+        c.charCodeAt(0)
+      );
+      const isValid = await crypto.subtle.verify(
+        'HMAC',
+        key,
+        signature,
+        encoder.encode(signatureInput)
+      );
+      if (!isValid) return null;
+
+      const payload = JSON.parse(atob(encodedPayload)) as {
+        userId?: unknown;
+        email?: unknown;
+        username?: unknown;
+        exp?: unknown;
+      };
+
+      if (typeof payload.userId !== 'string' || typeof payload.exp !== 'number') {
+        return null;
+      }
       if (payload.exp < Math.floor(Date.now() / 1000)) {
         return null;
       }
 
-      return payload;
+      return {
+        userId: payload.userId,
+        email: typeof payload.email === 'string' ? payload.email : undefined,
+        username:
+          typeof payload.username === 'string' ? payload.username : undefined,
+        exp: payload.exp,
+      };
     } catch {
       return null;
     }

@@ -51,13 +51,16 @@ const MobileGameFlow: React.FC<MobileGameFlowProps> = ({
   useEffect(() => {
     const timeLimit = quiz.time_limit;
     if (timeLimit && timeLimit > 0) {
+      let timeExpired = false;
       const timer = setInterval(() => {
         const elapsed = Date.now() - questionStartTime;
         const remaining = Math.max(0, timeLimit - Math.floor(elapsed / 1000));
 
         setTimeRemaining(remaining);
 
-        if (remaining === 0) {
+        if (remaining === 0 && !timeExpired) {
+          timeExpired = true;
+          clearInterval(timer);
           handleTimeUp();
         }
       }, 1000);

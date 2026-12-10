@@ -11,6 +11,7 @@ export interface QuizTemplate {
   updated_at: string;
   times_played: number;
   question_count?: number;
+  created_by?: string | null;
 }
 
 export interface QuestionBankItem {
@@ -111,8 +112,8 @@ export class AdminAPI {
     >
   ): Promise<string> {
     const result = await this.sql`
-      INSERT INTO quiz_templates (title, description, category, difficulty, is_public)
-      VALUES (${template.title}, ${template.description}, ${template.category}, ${template.difficulty}, ${template.is_public})
+      INSERT INTO quiz_templates (title, description, category, difficulty, is_public, created_by)
+      VALUES (${template.title}, ${template.description}, ${template.category}, ${template.difficulty}, ${template.is_public}, ${template.created_by ?? null})
       RETURNING id
     `;
     return result[0].id;

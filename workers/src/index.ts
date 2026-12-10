@@ -710,7 +710,7 @@ async function handleUserAPI(
       const body = (await request.json()) as Omit<
         QuizTemplate,
         'id' | 'created_at' | 'updated_at' | 'times_played'
-      > & { created_by?: string };
+      >;
       body.created_by = payload.userId;
       const id = await adminAPI.createQuizTemplate(body);
       return new Response(JSON.stringify({ id }), {

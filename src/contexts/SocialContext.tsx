@@ -35,26 +35,31 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    userAuthService.getCurrentUser().then(user => {
-      if (active) setCurrentUserId(user?.id ?? null);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const storedUserId = userAuthService.getUser()?.id ?? null;
+  const [currentUserId, setCurrentUserId] = useState<string | null>(
+    storedUserId
+  );
+  if (currentUserId !== storedUserId) {
+    setCurrentUserId(storedUserId);
+  }
 
   // Calculate unread notifications
   const unreadNotifications = notifications.filter(n => !n.read).length;
 
   // Load initial data
   useEffect(() => {
-    if (currentUserId) {
-      loadInitialData();
+    if (!currentUserId) {
+      setFriends([]);
+      setFriendRequests([]);
+      setLeaderboard([]);
+      setUserRank(0);
+      setSocialFeed([]);
+      setNotifications([]);
+      setQuizChallenges([]);
+      setSocialStats(null);
+      return;
     }
+    loadInitialData();
   }, [currentUserId]);
 
   const loadInitialData = useCallback(async () => {
