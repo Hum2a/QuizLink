@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FaPlay, FaEye, FaClock, FaUsers, FaStar, FaFilter, FaSearch } from 'react-icons/fa';
 import { useTouchGestures, type TouchGesture } from '../hooks/useTouchGestures';
 import QuizPreview from './QuizPreview';
@@ -19,6 +19,7 @@ const MobileQuizBrowser: React.FC<MobileQuizBrowserProps> = ({
   onLoadMore,
   hasMore = false,
 }) => {
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
@@ -255,6 +256,11 @@ const MobileQuizBrowser: React.FC<MobileQuizBrowserProps> = ({
         <QuizPreview
           quiz={previewQuiz}
           onClose={() => setPreviewQuiz(null)}
+          onPlay={() => {
+            const quizId = previewQuiz.id;
+            setPreviewQuiz(null);
+            navigate(`/play/${quizId}`);
+          }}
         />
       )}
 

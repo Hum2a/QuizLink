@@ -34,7 +34,7 @@ interface TouchPoint {
   timestamp: number;
 }
 
-export const useTouchGestures = (
+export const useTouchGestures = <T extends HTMLElement = HTMLDivElement>(
   onGesture: (gesture: TouchGesture) => void,
   options: TouchGestureOptions = {}
 ) => {
@@ -51,7 +51,7 @@ export const useTouchGestures = (
   const [touchCurrent, setTouchCurrent] = useState<TouchPoint | null>(null);
   const [longPressTimer, setLongPressTimer] = useState<number | null>(null);
 
-  const elementRef = useRef<HTMLElement>(null);
+  const elementRef = useRef<T>(null);
 
   const calculateDistance = (
     point1: TouchPoint,

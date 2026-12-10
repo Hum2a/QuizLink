@@ -49,13 +49,11 @@ const MobileGameFlow: React.FC<MobileGameFlowProps> = ({
 
   // Timer for timed questions
   useEffect(() => {
-    if (quiz.time_limit && quiz.time_limit > 0) {
+    const timeLimit = quiz.time_limit;
+    if (timeLimit && timeLimit > 0) {
       const timer = setInterval(() => {
         const elapsed = Date.now() - questionStartTime;
-        const remaining = Math.max(
-          0,
-          quiz.time_limit - Math.floor(elapsed / 1000)
-        );
+        const remaining = Math.max(0, timeLimit - Math.floor(elapsed / 1000));
 
         setTimeRemaining(remaining);
 

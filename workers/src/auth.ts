@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 
 export interface AuthUser {
   id: string;
@@ -15,7 +15,7 @@ export interface JWTPayload {
 }
 
 export class Auth {
-  private sql: ReturnType<typeof neon>;
+  private sql: NeonQueryFunction<false, false>;
   private jwtSecret: string;
 
   constructor(databaseUrl: string, jwtSecret: string = 'your-secret-key-change-this') {
@@ -139,7 +139,7 @@ export class Auth {
       RETURNING id, email, name
     `;
 
-    return result[0];
+    return result[0] as AuthUser;
   }
 
   // Login user
@@ -192,7 +192,7 @@ export class Auth {
 
     if (result.length === 0) return null;
 
-    return result[0];
+    return result[0] as AuthUser;
   }
 
   // Extract token from Authorization header

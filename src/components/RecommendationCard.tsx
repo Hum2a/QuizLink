@@ -1,13 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import {
-  FaPlay,
-  FaEye,
-  FaClock,
-  FaUsers,
-  FaStar,
-  FaThumbsUp,
-} from 'react-icons/fa';
+import { FaPlay, FaEye, FaThumbsUp } from 'react-icons/fa';
 import {
   getRecommendationReasonIcon,
   getRecommendationReasonColor,

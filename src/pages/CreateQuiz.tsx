@@ -280,7 +280,7 @@ function CreateQuiz() {
                 onChange={e =>
                   setFormData({
                     ...formData,
-                    difficulty: e.target.value as any,
+                    difficulty: e.target.value as QuizFormData['difficulty'],
                   })
                 }
               >

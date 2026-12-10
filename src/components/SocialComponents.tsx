@@ -1,15 +1,5 @@
 import React, { useState } from 'react';
-import {
-  FaUserPlus,
-  FaUserMinus,
-  FaCheck,
-  FaTimes,
-  FaTrophy,
-  FaStar,
-  FaFire,
-  FaClock,
-} from 'react-icons/fa';
-import { useSocial } from '../contexts/SocialContext';
+import { FaUserMinus } from 'react-icons/fa';
 import {
   getActivityIcon,
   getActivityColor,

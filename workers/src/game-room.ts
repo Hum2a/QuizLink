@@ -1,5 +1,4 @@
 import { DurableObject } from 'cloudflare:workers';
-import { Database } from './database';
 import type {
   GameState,
   Player,
@@ -42,22 +41,18 @@ const DEFAULT_QUESTIONS: Question[] = [
   },
 ];
 
-export class GameRoom extends DurableObject {
-  private state: DurableObjectState;
-  private env: Env;
+export class GameRoom extends DurableObject<Env> {
   private sessions: Map<WebSocket, string>; // WebSocket -> playerId
   private gameState: GameState | null = null;
 
-  constructor(state: DurableObjectState, env: Env) {
-    super(state, env);
-    this.state = state;
-    this.env = env;
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
     this.sessions = new Map();
 
     // Load game state from storage
-    this.state.blockConcurrencyWhile(async () => {
+    this.ctx.blockConcurrencyWhile(async () => {
       this.gameState =
-        (await this.state.storage.get<GameState>('gameState')) || null;
+        (await this.ctx.storage.get<GameState>('gameState')) || null;
     });
   }
 
@@ -107,7 +102,7 @@ export class GameRoom extends DurableObject {
     console.log('WebSocket readyState:', webSocket.readyState);
     console.log('WebSocket URL:', webSocket.url);
     console.log('WebSocket protocol:', webSocket.protocol);
-    this.state.acceptWebSocket(webSocket);
+    this.ctx.acceptWebSocket(webSocket);
     console.log('WebSocket accepted by state');
 
     // Send current game state to new connection
@@ -186,13 +181,23 @@ export class GameRoom extends DurableObject {
     switch (message.type) {
       case 'join-game':
         console.log('Handling join-game message');
-        await this.handleJoinGame(webSocket, message.payload);
+        await this.handleJoinGame(
+          webSocket,
+          message.payload as {
+            name: string;
+            isAdmin: boolean;
+            roomCode: string;
+          }
+        );
         break;
       case 'start-quiz':
         await this.handleStartQuiz(webSocket);
         break;
       case 'submit-answer':
-        await this.handleSubmitAnswer(webSocket, message.payload);
+        await this.handleSubmitAnswer(
+          webSocket,
+          message.payload as { answerIndex: number }
+        );
         break;
       case 'reveal-answers':
         await this.handleRevealAnswers(webSocket);
@@ -205,7 +210,10 @@ export class GameRoom extends DurableObject {
         await this.handleResetGame(webSocket);
         break;
       case 'update-player-icon':
-        await this.handleUpdatePlayerIcon(webSocket, message.payload);
+        await this.handleUpdatePlayerIcon(
+          webSocket,
+          message.payload as { playerId: string; iconName: string }
+        );
         break;
       case 'close-game':
         await this.handleCloseGame(webSocket);
@@ -232,23 +240,20 @@ export class GameRoom extends DurableObject {
     if (!this.gameState) {
       console.log('Initializing new game state');
       // For local development, skip database operations
-      const gameData = null;
       console.log('Skipping database load for local development');
 
       this.gameState = {
-        gameId: gameData?.id || crypto.randomUUID(),
+        gameId: crypto.randomUUID(),
         roomCode: roomCode || this.generateRoomCode(),
-        hostName: isAdmin ? name : gameData?.host_name || 'Host',
+        hostName: isAdmin ? name : 'Host',
         players: [],
         currentQuestion: -1,
         isQuizActive: false,
         showResults: false,
         status: 'lobby',
-        questions: gameData?.questions || DEFAULT_QUESTIONS,
+        questions: DEFAULT_QUESTIONS,
         answers: {},
-        createdAt: gameData?.created_at
-          ? new Date(gameData.created_at).getTime()
-          : Date.now(),
+        createdAt: Date.now(),
       };
       console.log('Created new game state:', this.gameState);
     }
@@ -278,7 +283,7 @@ export class GameRoom extends DurableObject {
     });
 
     // Broadcast player joined event to all players (except the joining player)
-    const otherSockets = this.state
+    const otherSockets = this.ctx
       .getWebSockets()
       .filter(s => s !== webSocket);
     otherSockets.forEach(socket => {
@@ -539,7 +544,7 @@ export class GameRoom extends DurableObject {
     // Broadcast the updated game state to all players
     this.broadcast({
       type: 'game-state-update',
-      payload: this.getGameState(),
+      payload: this.getPublicGameState(),
     });
 
     console.log(
@@ -593,12 +598,12 @@ export class GameRoom extends DurableObject {
       type: 'game-closed',
       payload: {
         message: 'Game has been closed by the host',
-        gameState: this.getGameState(),
+        gameState: this.getPublicGameState(),
       },
     });
 
     // Close all WebSocket connections
-    const sockets = this.state.getWebSockets();
+    const sockets = this.ctx.getWebSockets();
     sockets.forEach(socket => {
       socket.close(1000, 'Game closed by host');
     });
@@ -608,12 +613,12 @@ export class GameRoom extends DurableObject {
 
   async saveState() {
     if (this.gameState) {
-      await this.state.storage.put('gameState', this.gameState);
+      await this.ctx.storage.put('gameState', this.gameState);
     }
   }
 
   broadcast(message: WebSocketMessage) {
-    const sockets = this.state.getWebSockets();
+    const sockets = this.ctx.getWebSockets();
     sockets.forEach(socket => {
       this.send(socket, message);
     });
@@ -688,7 +693,7 @@ export class GameRoom extends DurableObject {
       payload: {
         message: `${leaver.name} has left the game`,
         playerName: leaver.name,
-        gameState: this.getGameState(),
+        gameState: this.getPublicGameState(),
       },
     });
 

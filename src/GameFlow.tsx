@@ -7,7 +7,7 @@ import PlayerView from './components/PlayerView';
 import AdminView from './components/AdminView';
 import ResultsView from './components/ResultsView';
 import type { GameState } from './types';
-import { WebSocketClient } from './websocket-client';
+import { WebSocketClient, type WebSocketMessage } from './websocket-client';
 import { config } from './config';
 import { userAuthService } from './services/userAuth';
 import { FaUser, FaSignOutAlt } from 'react-icons/fa';
@@ -81,19 +81,39 @@ function GameFlow() {
         setGameState(state);
       });
 
-      client.on('player-joined', ({ playerName, gameState }) => {
+      client.on(
+        'player-joined',
+        ({
+          playerName,
+          gameState,
+        }: {
+          playerName: string;
+          gameState: GameState;
+        }) => {
         console.log('Player joined:', playerName);
         addLogEntry(`${playerName} joined the game`);
         setGameState(gameState);
       });
 
-      client.on('player-left', ({ message, playerName, gameState }) => {
+      client.on(
+        'player-left',
+        ({
+          message,
+          playerName,
+          gameState,
+        }: {
+          message: string;
+          playerName: string;
+          gameState: GameState;
+        }) => {
         console.log('Player left:', message);
         addLogEntry(`${playerName} left the game`);
         setGameState(gameState);
       });
 
-      client.on('join-success', ({ playerId, isAdmin }) => {
+      client.on(
+        'join-success',
+        ({ playerId, isAdmin }: { playerId: string; isAdmin: boolean }) => {
         console.log('Join successful:', { playerId, isAdmin });
         addLogEntry(`Successfully joined as ${isAdmin ? 'admin' : 'player'}`);
         setPlayerId(playerId);
@@ -102,14 +122,16 @@ function GameFlow() {
         setConnectionStatus('connected');
       });
 
-      client.on('error', ({ message }) => {
+      client.on('error', ({ message }: { message: string }) => {
         console.error('WebSocket error:', message);
         addLogEntry(`Error: ${message}`);
         setError(message);
         setConnectionStatus('error');
       });
 
-      client.on('game-closed', ({ message, gameState }) => {
+      client.on(
+        'game-closed',
+        ({ message, gameState }: { message: string; gameState: GameState }) => {
         console.log('Game closed:', message);
         addLogEntry(`Game closed: ${message}`);
         setGameState(gameState);
@@ -119,7 +141,17 @@ function GameFlow() {
         }, 3000);
       });
 
-      client.on('player-left', ({ message, playerName, gameState }) => {
+      client.on(
+        'player-left',
+        ({
+          message,
+          playerName,
+          gameState,
+        }: {
+          message: string;
+          playerName: string;
+          gameState: GameState;
+        }) => {
         console.log('Player left:', message);
         addLogEntry(`${playerName} left the game`);
         setGameState(gameState);
@@ -139,7 +171,7 @@ function GameFlow() {
       });
 
       // Add a catch-all handler for debugging
-      client.on('*', message => {
+      client.on('*', (message: WebSocketMessage) => {
         console.log('Received unknown message:', message);
         addLogEntry(`Received message: ${message.type}`);
       });
@@ -325,7 +357,7 @@ function GameFlow() {
     }
   };
 
-  const handleUpdateSettings = (settings: any) => {
+  const handleUpdateSettings = (settings: Record<string, unknown>) => {
     if (wsClient && isAdmin) {
       wsClient.emit('update-settings', settings);
     }

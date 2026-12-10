@@ -26,14 +26,6 @@ function BrowseQuizzes() {
   const [categories, setCategories] = useState<string[]>([]);
   const [previewQuiz, setPreviewQuiz] = useState<QuizTemplate | null>(null);
 
-  useEffect(() => {
-    loadQuizzes();
-  }, [loadQuizzes]);
-
-  useEffect(() => {
-    filterQuizzes();
-  }, [filterQuizzes]);
-
   const loadQuizzes = useCallback(async () => {
     try {
       setLoading(true);
@@ -98,6 +90,14 @@ function BrowseQuizzes() {
 
     setFilteredQuizzes(filtered);
   }, [quizzes, searchTerm, categoryFilter, difficultyFilter]);
+
+  useEffect(() => {
+    loadQuizzes();
+  }, [loadQuizzes]);
+
+  useEffect(() => {
+    filterQuizzes();
+  }, [filterQuizzes]);
 
   if (loading) {
     return (

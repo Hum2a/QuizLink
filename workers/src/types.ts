@@ -48,8 +48,11 @@ export interface WebSocketMessage {
     | 'player-left'
     | 'game-closed'
     | 'game-state-update'
+    | 'join-success'
+    | 'quiz-started'
+    | 'quiz-ended'
     | 'error';
-  payload?: any;
+  payload?: unknown;
 }
 
 export interface Env {

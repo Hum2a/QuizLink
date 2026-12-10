@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 
 export interface QuizTemplate {
   id: string;
@@ -24,7 +24,7 @@ export interface QuestionBankItem {
 }
 
 export class AdminAPI {
-  private sql: ReturnType<typeof neon>;
+  private sql: NeonQueryFunction<false, false>;
 
   constructor(databaseUrl: string) {
     this.sql = neon(databaseUrl);
@@ -42,10 +42,10 @@ export class AdminAPI {
       GROUP BY qt.id
       ORDER BY qt.created_at DESC
     `;
-    return result.map((row: any) => ({
+    return result.map(row => ({
       ...row,
       question_count: parseInt(row.question_count) || 0,
-    }));
+    })) as QuizTemplate[];
   }
 
   // Get user's quiz templates
@@ -60,10 +60,10 @@ export class AdminAPI {
       GROUP BY qt.id
       ORDER BY qt.created_at DESC
     `;
-    return result.map((row: any) => ({
+    return result.map(row => ({
       ...row,
       question_count: parseInt(row.question_count) || 0,
-    }));
+    })) as QuizTemplate[];
   }
 
   // Get public quiz templates
@@ -78,10 +78,10 @@ export class AdminAPI {
       GROUP BY qt.id
       ORDER BY qt.times_played DESC, qt.created_at DESC
     `;
-    return result.map((row: any) => ({
+    return result.map(row => ({
       ...row,
       question_count: parseInt(row.question_count) || 0,
-    }));
+    })) as QuizTemplate[];
   }
 
   async getQuizTemplate(id: string): Promise<QuizTemplate | null> {
@@ -97,9 +97,10 @@ export class AdminAPI {
 
     if (result.length === 0) return null;
 
+    const row = result[0];
     return {
-      ...result[0],
-      question_count: parseInt(result[0].question_count) || 0,
+      ...(row as QuizTemplate),
+      question_count: parseInt(row.question_count) || 0,
     };
   }
 
@@ -146,11 +147,11 @@ export class AdminAPI {
       ORDER BY display_order ASC
     `;
 
-    return result.map((row: any) => ({
+    return result.map(row => ({
       ...row,
       options:
         typeof row.options === 'string' ? JSON.parse(row.options) : row.options,
-    }));
+    })) as QuestionBankItem[];
   }
 
   async addQuestion(question: Omit<QuestionBankItem, 'id'>): Promise<string> {
@@ -175,7 +176,7 @@ export class AdminAPI {
     id: string,
     question: Partial<QuestionBankItem>
   ): Promise<void> {
-    const updates: any = {};
+    const updates: Record<string, string | number | null> = {};
 
     if (question.question_text) updates.question_text = question.question_text;
     if (question.options) updates.options = JSON.stringify(question.options);
@@ -260,6 +261,6 @@ export class AdminAPI {
       WHERE category IS NOT NULL
       ORDER BY category
     `;
-    return result.map((row: any) => row.category);
+    return result.map(row => String(row.category));
   }
 }

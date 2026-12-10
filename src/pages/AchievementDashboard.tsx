@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FaTrophy, FaSearch, FaStar } from 'react-icons/fa';
-import { useAchievements } from '../contexts/AchievementContext';
+import { useAchievements } from '../hooks/useAchievements';
 import {
   ACHIEVEMENTS,
   type AchievementCategory,
@@ -12,9 +12,6 @@ import AchievementProgress from '../components/AchievementProgress';
 const AchievementDashboard: React.FC = () => {
   const {
     unlockedAchievements,
-    lockedAchievements,
-    unlockedCount,
-    totalCount,
   } = useAchievements();
   const [selectedCategory, setSelectedCategory] = useState<
     AchievementCategory | 'all'

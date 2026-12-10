@@ -1,6 +1,4 @@
 import React, {
-  createContext,
-  useContext,
   useEffect,
   useState,
   useCallback,
@@ -8,37 +6,21 @@ import React, {
 } from 'react';
 import {
   createRecommendationEngine,
-  getRecommendationReasonIcon,
-  getRecommendationReasonColor,
   type Recommendation,
   type RecommendationEngine,
+  type RecommendableQuiz,
   type UserPreference,
   type PlayHistoryEntry,
 } from '../services/recommendationEngine';
 import { userAuthService } from '../services/userAuth';
-
-interface RecommendationContextType {
-  recommendations: Recommendation[];
-  userPreferences: UserPreference | null;
-  loading: boolean;
-  error: string | null;
-  refreshRecommendations: () => Promise<void>;
-  updatePreferences: (playHistory: PlayHistoryEntry) => Promise<void>;
-  getCategoryRecommendations: (category: string) => Promise<Recommendation[]>;
-  getDifficultyRecommendations: (
-    difficulty: 'easy' | 'medium' | 'hard'
-  ) => Promise<Recommendation[]>;
-  getTrendingRecommendations: () => Promise<Recommendation[]>;
-  getSimilarUserRecommendations: () => Promise<Recommendation[]>;
-}
-
-const RecommendationContext = createContext<
-  RecommendationContextType | undefined
->(undefined);
+import {
+  RecommendationContext,
+  type RecommendationContextType,
+} from './recommendation';
 
 interface RecommendationProviderProps {
   children: ReactNode;
-  quizzes?: any[]; // Will be populated with actual quiz data
+  quizzes?: RecommendableQuiz[];
 }
 
 export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
@@ -73,7 +55,8 @@ export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
       setLoading(true);
       setError(null);
 
-      const userId = userAuthService.getCurrentUser()?.id;
+      const user = await userAuthService.getCurrentUser();
+      const userId = user?.id;
       if (!userId) return;
 
       const preferences = await engine.getUserPreferences(userId);
@@ -96,7 +79,8 @@ export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
       setLoading(true);
       setError(null);
 
-      const userId = userAuthService.getCurrentUser()?.id;
+      const user = await userAuthService.getCurrentUser();
+      const userId = user?.id;
       if (!userId) return;
 
       const recs = await engine.getRecommendations(userId, 10);
@@ -114,7 +98,8 @@ export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
       if (!engine) return;
 
       try {
-        const userId = userAuthService.getCurrentUser()?.id;
+        const user = await userAuthService.getCurrentUser();
+      const userId = user?.id;
         if (!userId) return;
 
         await engine.updateUserPreferences(userId, playHistory);
@@ -138,7 +123,8 @@ export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
       if (!engine) return [];
 
       try {
-        const userId = userAuthService.getCurrentUser()?.id;
+        const user = await userAuthService.getCurrentUser();
+      const userId = user?.id;
         if (!userId) return [];
 
         return await engine.getCategoryRecommendations(userId, category, 5);
@@ -157,7 +143,8 @@ export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
       if (!engine) return [];
 
       try {
-        const userId = userAuthService.getCurrentUser()?.id;
+        const user = await userAuthService.getCurrentUser();
+      const userId = user?.id;
         if (!userId) return [];
 
         return await engine.getDifficultyRecommendations(userId, difficulty, 5);
@@ -188,7 +175,8 @@ export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
     if (!engine) return [];
 
     try {
-      const userId = userAuthService.getCurrentUser()?.id;
+      const user = await userAuthService.getCurrentUser();
+      const userId = user?.id;
       if (!userId) return [];
 
       return await engine.getSimilarUserRecommendations(userId, 5);
@@ -217,15 +205,3 @@ export const RecommendationProvider: React.FC<RecommendationProviderProps> = ({
     </RecommendationContext.Provider>
   );
 };
-
-export const useRecommendations = (): RecommendationContextType => {
-  const context = useContext(RecommendationContext);
-  if (context === undefined) {
-    throw new Error(
-      'useRecommendations must be used within a RecommendationProvider'
-    );
-  }
-  return context;
-};
-
-export default RecommendationContext;

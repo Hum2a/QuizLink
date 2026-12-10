@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 
 export interface User {
   id: string;
@@ -12,7 +12,7 @@ export interface User {
 }
 
 export class UserAuth {
-  private sql: ReturnType<typeof neon>;
+  private sql: NeonQueryFunction<false, false>;
   private jwtSecret: string;
 
   constructor(databaseUrl: string, jwtSecret: string = 'user-jwt-secret-key') {
@@ -69,7 +69,12 @@ export class UserAuth {
     return `${signatureInput}.${encodedSignature}`;
   }
 
-  async verifyToken(token: string): Promise<any | null> {
+  async verifyToken(token: string): Promise<{
+    userId: string;
+    email?: string;
+    username?: string;
+    exp: number;
+  } | null> {
     try {
       const parts = token.split('.');
       if (parts.length !== 3) return null;
@@ -129,7 +134,7 @@ export class UserAuth {
       RETURNING id, email, username, display_name, avatar_color, total_games_played, total_score, highest_score
     `;
 
-    const user: User = result[0];
+    const user = result[0] as User;
     const token = await this.generateToken(user);
 
     return { user, token };
@@ -184,10 +189,14 @@ export class UserAuth {
       WHERE id = ${payload.userId}
     `;
 
-    return result.length > 0 ? result[0] : null;
+    return result.length > 0 ? (result[0] as User) : null;
   }
 
-  async getUserProfile(userId: string): Promise<any> {
+  async getUserProfile(userId: string): Promise<{
+    user: Record<string, unknown>;
+    recent_games: Record<string, unknown>[];
+    quiz_stats: Record<string, unknown>[];
+  } | null> {
     const user = await this.sql`
       SELECT id, email, username, display_name, avatar_color,
              total_games_played, total_score, highest_score,
@@ -256,7 +265,7 @@ export class UserAuth {
     const user = result[0];
 
     // Generate reset token (expires in 1 hour)
-    const resetToken = await this.generateResetToken(user.id);
+    const resetToken = await this.generateResetToken();
 
     // Store reset token in database
     await this.sql`
@@ -324,7 +333,7 @@ export class UserAuth {
     };
   }
 
-  private async generateResetToken(userId: string): Promise<string> {
+  private async generateResetToken(): Promise<string> {
     // Generate a random token
     const array = new Uint8Array(32);
     crypto.getRandomValues(array);

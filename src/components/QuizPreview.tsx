@@ -6,22 +6,22 @@ import {
   FaQuestionCircle,
   FaTag,
 } from 'react-icons/fa';
-import type { QuizTemplate } from '../services/api';
-import { quizAPI } from '../services/api';
+import { quizAPI, type Question, type QuizTemplate } from '../services/api';
 import LoadingSpinner from './LoadingSpinner';
 
-interface QuizPreviewProps {
-  quiz: QuizTemplate;
-  onClose: () => void;
-  onPlay: () => void;
+interface PreviewQuiz {
+  id: string;
+  title: string;
+  description?: string;
+  category?: string;
+  difficulty: string;
+  times_played?: number;
 }
 
-interface Question {
-  id: string;
-  question: string;
-  options: string[];
-  correct_answer: number;
-  explanation?: string;
+interface QuizPreviewProps {
+  quiz: PreviewQuiz | QuizTemplate;
+  onClose: () => void;
+  onPlay: () => void;
 }
 
 const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onClose, onPlay }) => {
@@ -146,7 +146,7 @@ const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onClose, onPlay }) => {
             </div>
             <div className="stat">
               <FaPlay />
-              <span>{quiz.times_played} plays</span>
+              <span>{quiz.times_played ?? 0} plays</span>
             </div>
           </div>
         </div>
@@ -175,7 +175,7 @@ const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onClose, onPlay }) => {
             </div>
 
             <div className="question-content">
-              <h3>{currentQuestion.question}</h3>
+              <h3>{currentQuestion.question_text}</h3>
 
               <div className="options-preview">
                 {currentQuestion.options.map((option, index) => (

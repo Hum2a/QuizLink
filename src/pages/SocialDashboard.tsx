@@ -7,20 +7,16 @@ import {
   FaChartLine,
   FaUserPlus,
   FaSearch,
-  FaFilter,
   FaRedo,
+  FaTimes,
 } from 'react-icons/fa';
-import { useSocial } from '../contexts/SocialContext';
+import { useSocial } from '../hooks/useSocial';
 import {
   SocialActivityCard,
   LeaderboardCard,
   FriendCard,
 } from '../components/SocialComponents';
 import LoadingSpinner from '../components/LoadingSpinner';
-import type {
-  FriendRequest,
-  QuizChallenge,
-} from '../services/databaseSocialService';
 
 const SocialDashboard: React.FC = () => {
   const {
@@ -34,14 +30,11 @@ const SocialDashboard: React.FC = () => {
     quizChallenges,
     socialStats,
     loading,
-    error,
-    refreshFriends,
     acceptFriendRequest,
     declineFriendRequest,
     removeFriend,
     refreshLeaderboard,
     refreshSocialFeed,
-    refreshNotifications,
     markNotificationAsRead,
     markAllNotificationsAsRead,
     acceptQuizChallenge,
@@ -96,8 +89,12 @@ const SocialDashboard: React.FC = () => {
 
   const filteredFriends = friends.filter(
     friend =>
-      friend.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      friend.displayName.toLowerCase().includes(searchTerm.toLowerCase())
+      (friend.username ?? '')
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      (friend.displayName ?? '')
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase())
   );
 
   const pendingFriendRequests = friendRequests.filter(
@@ -332,7 +329,15 @@ const SocialDashboard: React.FC = () => {
               <div className="timeframe-selector">
                 <select
                   value={leaderboardTimeFrame}
-                  onChange={e => setLeaderboardTimeFrame(e.target.value as any)}
+                  onChange={e =>
+                    setLeaderboardTimeFrame(
+                      e.target.value as
+                        | 'daily'
+                        | 'weekly'
+                        | 'monthly'
+                        | 'all-time'
+                    )
+                  }
                   className="timeframe-select"
                 >
                   <option value="daily">Daily</option>

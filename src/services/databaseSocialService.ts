@@ -53,6 +53,30 @@ export interface LeaderboardEntry {
   lastPlayed: Date;
 }
 
+export interface SocialActivityData {
+  quizTitle?: string;
+  score?: number;
+  totalQuestions?: number;
+  timeSpent?: number;
+  percentage?: number;
+  achievementTitle?: string;
+  achievementDescription?: string;
+  points?: number;
+  streak?: number;
+  milestone?: string | number;
+  category?: string;
+  difficulty?: string;
+  questionCount?: number;
+  level?: number;
+  experience?: number;
+  previousLevel?: number;
+  friendName?: string;
+  friendUsername?: string;
+  details?: string;
+  requestId?: string;
+  challengeId?: string;
+}
+
 export interface SocialActivity {
   id: string;
   userId: string;
@@ -60,7 +84,7 @@ export interface SocialActivity {
   displayName: string;
   avatarUrl?: string;
   type: SocialActivityType;
-  data: any;
+  data: SocialActivityData;
   createdAt: Date;
   isPublic: boolean;
 }
@@ -80,7 +104,7 @@ export interface SocialNotification {
   type: NotificationType;
   title: string;
   message: string;
-  data?: any;
+  data?: SocialActivityData;
   read: boolean;
   createdAt: Date;
 }
@@ -216,6 +240,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async getFriends(userId: string): Promise<Friend[]> {
+    void userId;
     const friends = await this.makeRequest<Friend[]>('/api/social/friends');
     return friends.map(friend => ({
       ...friend,
@@ -226,6 +251,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async getFriendRequests(userId: string): Promise<FriendRequest[]> {
+    void userId;
     const requests = await this.makeRequest<FriendRequest[]>(
       '/api/social/friend-requests'
     );
@@ -236,7 +262,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async sendFriendRequest(
-    fromUserId: string,
+    _fromUserId: string,
     toUserId: string,
     message?: string
   ): Promise<void> {
@@ -258,7 +284,7 @@ export class DatabaseSocialService implements SocialService {
     });
   }
 
-  async removeFriend(userId: string, friendId: string): Promise<void> {
+  async removeFriend(_userId: string, friendId: string): Promise<void> {
     await this.makeRequest(`/api/social/friends/${friendId}`, {
       method: 'DELETE',
     });
@@ -298,7 +324,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async getSocialFeed(
-    userId: string,
+    _userId: string,
     limit: number = 20
   ): Promise<SocialActivity[]> {
     const feed = await this.makeRequest<SocialActivity[]>(
@@ -324,6 +350,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async getNotifications(userId: string): Promise<SocialNotification[]> {
+    void userId;
     const notifications = await this.makeRequest<SocialNotification[]>(
       '/api/social/notifications'
     );
@@ -340,6 +367,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async markAllNotificationsAsRead(userId: string): Promise<void> {
+    void userId;
     await this.makeRequest('/api/social/notifications/read-all', {
       method: 'PUT',
     });
@@ -348,21 +376,25 @@ export class DatabaseSocialService implements SocialService {
   async createQuizChallenge(
     challenge: Omit<QuizChallenge, 'id' | 'createdAt'>
   ): Promise<void> {
+    void challenge;
     // This would need to be implemented in the backend
     throw new Error('Quiz challenges not yet implemented in backend');
   }
 
   async getQuizChallenges(userId: string): Promise<QuizChallenge[]> {
+    void userId;
     // This would need to be implemented in the backend
     return [];
   }
 
   async acceptQuizChallenge(challengeId: string): Promise<void> {
+    void challengeId;
     // This would need to be implemented in the backend
     throw new Error('Quiz challenges not yet implemented in backend');
   }
 
   async declineQuizChallenge(challengeId: string): Promise<void> {
+    void challengeId;
     // This would need to be implemented in the backend
     throw new Error('Quiz challenges not yet implemented in backend');
   }
@@ -371,11 +403,14 @@ export class DatabaseSocialService implements SocialService {
     challengeId: string,
     scores: { fromUser: number; toUser: number }
   ): Promise<void> {
+    void challengeId;
+    void scores;
     // This would need to be implemented in the backend
     throw new Error('Quiz challenges not yet implemented in backend');
   }
 
   async getSocialStats(userId: string): Promise<SocialStats> {
+    void userId;
     const stats = await this.makeRequest<SocialStats>('/api/social/stats');
     return {
       ...stats,
@@ -384,7 +419,7 @@ export class DatabaseSocialService implements SocialService {
   }
 
   async updateSocialStats(
-    userId: string,
+    _userId: string,
     stats: Partial<SocialStats>
   ): Promise<void> {
     await this.makeRequest('/api/social/stats', {

@@ -7,7 +7,7 @@ import {
   FaFire,
   FaLightbulb,
 } from 'react-icons/fa';
-import { useRecommendations } from '../contexts/RecommendationContext';
+import { useRecommendations } from '../hooks/useRecommendations';
 import RecommendationCard from '../components/RecommendationCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import type { Recommendation } from '../services/recommendationEngine';

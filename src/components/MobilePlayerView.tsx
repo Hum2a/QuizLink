@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { FaCheck, FaTimes, FaArrowRight, FaArrowLeft } from 'react-icons/fa';
+import React, { useState, useCallback } from 'react';
+import { FaCheck, FaTimes } from 'react-icons/fa';
 import { useTouchGestures, type TouchGesture } from '../hooks/useTouchGestures';
 import { useMobileDetection } from '../hooks/useMobileDetection';
 import MobileQuestion from './MobileQuestion';
-import LoadingSpinner from './LoadingSpinner';
 import type { Question } from '../types/quiz';
 
 interface MobilePlayerViewProps {
@@ -71,7 +70,7 @@ const MobilePlayerView: React.FC<MobilePlayerViewProps> = ({
           }
           break;
 
-        case 'tap':
+        case 'tap': {
           // Handle tap on answer options
           const tapX = gesture.startX || 0;
           const tapY = gesture.startY || 0;
@@ -89,6 +88,7 @@ const MobilePlayerView: React.FC<MobilePlayerViewProps> = ({
             }
           }
           break;
+        }
 
         case 'long-press':
           setGestureFeedback('Long press detected');

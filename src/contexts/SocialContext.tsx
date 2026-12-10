@@ -1,16 +1,12 @@
 import React, {
-  createContext,
-  useContext,
   useEffect,
   useState,
   useCallback,
   type ReactNode,
 } from 'react';
+import { SocialContext, type SocialContextType } from './social';
 import {
   createSocialService,
-  getActivityIcon,
-  getActivityColor,
-  getNotificationIcon,
   type SocialService,
   type Friend,
   type FriendRequest,
@@ -21,66 +17,6 @@ import {
   type SocialStats,
 } from '../services/databaseSocialService';
 import { userAuthService } from '../services/userAuth';
-
-interface SocialContextType {
-  // Friends
-  friends: Friend[];
-  friendRequests: FriendRequest[];
-  loading: boolean;
-  error: string | null;
-
-  // Leaderboards
-  leaderboard: LeaderboardEntry[];
-  userRank: number;
-
-  // Social feed
-  socialFeed: SocialActivity[];
-
-  // Notifications
-  notifications: SocialNotification[];
-  unreadNotifications: number;
-
-  // Challenges
-  quizChallenges: QuizChallenge[];
-
-  // User stats
-  socialStats: SocialStats | null;
-
-  // Actions
-  refreshFriends: () => Promise<void>;
-  sendFriendRequest: (toUserId: string, message?: string) => Promise<void>;
-  acceptFriendRequest: (requestId: string) => Promise<void>;
-  declineFriendRequest: (requestId: string) => Promise<void>;
-  removeFriend: (friendId: string) => Promise<void>;
-
-  refreshLeaderboard: (
-    timeFrame?: 'daily' | 'weekly' | 'monthly' | 'all-time'
-  ) => Promise<void>;
-
-  refreshSocialFeed: () => Promise<void>;
-  addSocialActivity: (
-    activity: Omit<SocialActivity, 'id' | 'createdAt'>
-  ) => Promise<void>;
-
-  refreshNotifications: () => Promise<void>;
-  markNotificationAsRead: (notificationId: string) => Promise<void>;
-  markAllNotificationsAsRead: () => Promise<void>;
-
-  createQuizChallenge: (
-    toUserId: string,
-    quizId: string,
-    quizTitle: string,
-    message?: string
-  ) => Promise<void>;
-  refreshQuizChallenges: () => Promise<void>;
-  acceptQuizChallenge: (challengeId: string) => Promise<void>;
-  declineQuizChallenge: (challengeId: string) => Promise<void>;
-
-  refreshSocialStats: () => Promise<void>;
-  updateSocialStats: (stats: Partial<SocialStats>) => Promise<void>;
-}
-
-const SocialContext = createContext<SocialContextType | undefined>(undefined);
 
 interface SocialProviderProps {
   children: ReactNode;
@@ -99,7 +35,17 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const currentUserId = userAuthService.getCurrentUser()?.id;
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    userAuthService.getCurrentUser().then(user => {
+      if (active) setCurrentUserId(user?.id ?? null);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Calculate unread notifications
   const unreadNotifications = notifications.filter(n => !n.read).length;
@@ -426,13 +372,3 @@ export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => {
     <SocialContext.Provider value={value}>{children}</SocialContext.Provider>
   );
 };
-
-export const useSocial = (): SocialContextType => {
-  const context = useContext(SocialContext);
-  if (context === undefined) {
-    throw new Error('useSocial must be used within a SocialProvider');
-  }
-  return context;
-};
-
-export default SocialContext;
