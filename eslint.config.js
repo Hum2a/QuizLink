@@ -18,6 +18,8 @@ export default defineConfig([
     rules: {
       'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/immutability': 'warn',
+      'react-hooks/purity': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
     },
     languageOptions: {
       ecmaVersion: 2020,
